@@ -158,6 +158,16 @@ than left implicit in the section name.
 
 ## History
 
+- 2026-12-02: **A dated fold lists one day's entries oldest year first.** The
+  decision above says nothing sorts on `posts.year`, and for the sort key and
+  the bands that still holds. What changed is the order of the entries under
+  one date in the On this day and In Memoriam folds: they came in the order
+  the API answered, so November 28 read 2021 and then 2010. The index now
+  sorts them by year in the browser, and an entry whose date and year match
+  the line above it leaves its date blank, so two deaths on one day of one
+  year read as one date with two names under it. The first entry under a
+  "more" summary says its date again, since the line above it is the summary.
+
 - 2026-09-15: **`posts.birth_death` is now `posts.in_memoriam`.** The entry
   below kept the old column name on the grounds that a rename was destructive
   and bought nothing; what changed is that `on_this_day` arrived beside it.

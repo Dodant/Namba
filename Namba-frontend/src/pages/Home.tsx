@@ -699,7 +699,7 @@ function Index({ lang }: { lang: string }) {
     inline it puts a hundred lines and three more levels of nesting between a
     band and the numerals it bands. */
 function IndexEntry(
-  { entry, shownValue, dateWithYear, mark }:
+  { entry, shownValue, dateWithYear, sameDate, mark }:
   {
     entry: NumberEntry['entries'][number]
     /** the number as the row above it draws it: the layer leads with it, the
@@ -707,6 +707,8 @@ function IndexEntry(
     shownValue: string
     /** The date and year as one localized phrase, in either dated fold. */
     dateWithYear?: string
+    /** the line above already says this date, so this one leaves it blank */
+    sameDate?: boolean
     /** lights up this number in a title or a blurb, written and spelled */
     mark: (text: string) => ReactNode
   },
@@ -722,7 +724,7 @@ function IndexEntry(
             phrase. The row stays one click and one ellipsis; putting either
             outside it would add a second flex item for clipping to manage. */}
         {dateWithYear
-          ? <span className="yr">{dateWithYear}</span>
+          ? <span className={sameDate ? 'yr same' : 'yr'}>{dateWithYear}</span>
           : entry.year != null && <span className="yr">{entry.year}</span>}
         <span className="ix-t">{mark(entry.title)}</span>
         {entry.image && <Photo label={m.home.hasImage} />}
@@ -772,7 +774,13 @@ function IndexRow({ row, dated = false }: { row: NumberEntry; dated?: boolean })
   const shownNum = row.format === 'CALENDAR' ? showDay(row.value) : shownValue
   /* and the day itself, the same blue as the month heading over it */
   const today = row.format === 'CALENDAR' && row.value === todayMonthDay()
-  const entries = row.entries.map((entry) => {
+  /* One day's dated entries read oldest first, which is also what puts two
+     from the same year next to each other for `sameDate` to join. */
+  const listed = dated
+    ? [...row.entries].sort((a, b) =>
+        (a.year ?? Number.MAX_SAFE_INTEGER) - (b.year ?? Number.MAX_SAFE_INTEGER))
+    : row.entries
+  const entries = listed.map((entry, i) => {
     const dateWithYear = dated
       ? showDateWithYear(row.value, entry.year, locale)
       : undefined
@@ -782,6 +790,10 @@ function IndexRow({ row, dated = false }: { row: NumberEntry; dated?: boolean })
         entry={entry}
         shownValue={dateWithYear ?? shownValue}
         dateWithYear={dateWithYear}
+        /* the first row under "more" says its date again: the line above it
+           there is the summary, not the entry it would be leaning on */
+        sameDate={dated && i > 0 && i !== FOLD_OVER
+          && listed[i - 1].year === entry.year}
         mark={(text) => mark(text, rx)}
       />
     )
