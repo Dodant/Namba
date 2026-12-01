@@ -351,7 +351,8 @@ opposite, and only its regex says `[0-9]`.
   and drawn there, and the year says which December 25 it was. Put it in the
   value and `/c/12-25` and `/c/1642-12-25` are two pages about one day. Two
   dated events on one day are two entries at one address, the way two meanings of 42
-  are. Nothing sorts or bands on it.
+  are. Nothing bands on it and no sort key reads it; the one order it decides
+  is inside a dated fold, where one day's entries are listed oldest year first.
 
   **What is refused is a date that has not happened, not a year past today.**
   A death filed at `12-25` in this year has not happened until Christmas, so

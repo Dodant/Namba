@@ -790,7 +790,10 @@ function IndexRow({ row, dated = false }: { row: NumberEntry; dated?: boolean })
         entry={entry}
         shownValue={dateWithYear ?? shownValue}
         dateWithYear={dateWithYear}
-        sameDate={dated && i > 0 && listed[i - 1].year === entry.year}
+        /* the first row under "more" says its date again: the line above it
+           there is the summary, not the entry it would be leaning on */
+        sameDate={dated && i > 0 && i !== FOLD_OVER
+          && listed[i - 1].year === entry.year}
         mark={(text) => mark(text, rx)}
       />
     )
