@@ -774,7 +774,13 @@ function IndexRow({ row, dated = false }: { row: NumberEntry; dated?: boolean })
   const shownNum = row.format === 'CALENDAR' ? showDay(row.value) : shownValue
   /* and the day itself, the same blue as the month heading over it */
   const today = row.format === 'CALENDAR' && row.value === todayMonthDay()
-  const entries = row.entries.map((entry, i) => {
+  /* One day's dated entries read oldest first, which is also what puts two
+     from the same year next to each other for `sameDate` to join. */
+  const listed = dated
+    ? [...row.entries].sort((a, b) =>
+        (a.year ?? Number.MAX_SAFE_INTEGER) - (b.year ?? Number.MAX_SAFE_INTEGER))
+    : row.entries
+  const entries = listed.map((entry, i) => {
     const dateWithYear = dated
       ? showDateWithYear(row.value, entry.year, locale)
       : undefined
@@ -784,7 +790,7 @@ function IndexRow({ row, dated = false }: { row: NumberEntry; dated?: boolean })
         entry={entry}
         shownValue={dateWithYear ?? shownValue}
         dateWithYear={dateWithYear}
-        sameDate={dated && i > 0 && row.entries[i - 1].year === entry.year}
+        sameDate={dated && i > 0 && listed[i - 1].year === entry.year}
         mark={(text) => mark(text, rx)}
       />
     )

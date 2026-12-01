@@ -1159,7 +1159,7 @@ line, leading a card's heading, beside the mark in the entry's meta row — and
 as plain digits in every locale, since a year is not grouped. It goes *inside*
 `.ix-link`: the row is one click and one ellipsis, and a year outside it would
 be a second flex item the clipping has to reason about. In the two dated
-folds, an entry whose date and year match the line above it leaves the phrase
+folds one day's entries are listed oldest year first, and an entry whose date and year match the line above it leaves the phrase
 blank (`.yr.same`) and keeps the column, so one day's entries read as a group
 under one date.
 
