@@ -862,6 +862,9 @@ html:lang(es) .ix.dated .yr { width: 26ch; }
 html:lang(ko) .ix.dated .yr { width: 18ch; }
 html:lang(ja) .ix.dated .yr,
 html:lang(zh-Hans) .ix.dated .yr { width: 15ch; }
+/* Two entries on one day of one year say the date once, on the upper line. The
+   column keeps its width, so the title under it still starts where titles do. */
+.ix.dated .yr.same { visibility: hidden; }
 
 /* The year of the dated event, leading the line the way a date page
    leads with one. Mono and tabular because it is a figure, and --muted rather
