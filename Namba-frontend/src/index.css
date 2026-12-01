@@ -346,6 +346,12 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
    of putting it on the one element that has to be over everything. */
 @media (min-width: 901px) {
   html { scroll-padding-top: 104px; }
+  /* ...except while the search box has the focus. The box lives *in* the bar,
+     so it is inside the padding it asks for: the browser keeps a caret clear
+     of scroll-padding, reads the box as obscured on every focus and every
+     keystroke, and scrolls the page up to uncover something that is sticky
+     and cannot move. */
+  html:has(.search input:focus) { scroll-padding-top: 0; }
   .top {
     position: sticky; top: 0; z-index: 10;
     /* opaque, and then glass on top of it where there is glass to be had. Not
