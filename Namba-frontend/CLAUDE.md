@@ -879,6 +879,13 @@ What actually changes shape, rather than size:
   half of the rule — see the hash effect above. Keep the two together; a
   sticky bar without it swallows every fragment on `/guide`.
 
+  **The padding stands down while the search box has the focus**
+  (`html:has(.search input:focus)`). The box is inside the bar, so it sits in
+  the very padding it asks for, and a browser keeps a caret clear of
+  scroll-padding: every focus and every keystroke scrolls the page up to
+  uncover a box that is sticky and cannot move. Do not drop that rule as
+  redundant.
+
   The header carries the **only `z-index` in `index.css`** (10), because
   `.select` is `position: relative` and the guide's language picker comes
   after the header in source: two positioned boxes at `auto` and the later one
