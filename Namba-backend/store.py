@@ -48,6 +48,9 @@ class Text(BaseModel):
 # somebody who never called the API at all. The writes need no equivalent:
 # they reach for fetch_one() below first and get the 404 from there.
 LIVE = "ACTIVE"
+# here rather than beside the routes: the public create and the operator's
+# rename both cap a name, and main.py imports admin_api.py
+ORIGIN_NAME_MAX = 40
 
 
 def ungroup(value, grouped, locale="en"):
@@ -521,11 +524,13 @@ def write_translations(con, post_id, rows):
     )
 
 
-def leads_back(con, name, origin):
+def leads_back(con, name, origin, skip=None):
     """Would filing `name` as having come from `origin` close a loop?
 
-    The deciding read of both writes that can make a link live: the public
-    create, and an operator putting a hidden one back. It walks every live
+    The deciding read of every write that can make a link live: the public
+    create, an operator putting a hidden one back, and an operator renaming
+    one -- which passes its own id as `skip`, since the row as it stands is
+    the link being replaced and not one the new names can loop through. It walks every live
     link rather than the first per name, because a name may have two origins
     filed and a loop through the second is still a loop. A name that is its
     own origin is the shortest one and needs no branch of its own.
@@ -542,7 +547,8 @@ def leads_back(con, name, origin):
         return s.strip().lower()
 
     up = {}
-    for r in con.execute("SELECT name, origin FROM origins WHERE status = ?", (LIVE,)):
+    for r in con.execute("SELECT name, origin FROM origins WHERE status = ? AND id IS NOT ?",
+                         (LIVE, skip)):
         up.setdefault(key(r["name"]), set()).add(key(r["origin"]))
     target, todo, seen = key(name), [key(origin)], set()
     while todo:

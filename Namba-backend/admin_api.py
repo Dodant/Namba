@@ -911,6 +911,59 @@ def set_origin_status(
     return {"id": origin_id, "status": body.status, "was": was["status"]}
 
 
+class NamesIn(Text):
+    name: str = Field(min_length=1, max_length=store.ORIGIN_NAME_MAX)
+    origin: str = Field(min_length=1, max_length=store.ORIGIN_NAME_MAX)
+    note: str = Field(default="", max_length=1000)
+
+    @field_validator("name", "origin")
+    @classmethod
+    def not_blank(cls, v):
+        v = v.strip()
+        if not v:
+            raise ValueError("must not be blank")
+        return v
+
+
+@router.post("/origins/{origin_id}/names")
+def set_origin_names(
+    origin_id: int,
+    body: NamesIn,
+    request: Request,
+    who=Depends(auth.require_admin),
+    con=Depends(db.get_db),
+):
+    """Correct the two names a link is made of. Operators only, and this is
+    the only route that does it -- the twin of `set_post_value`, for the same
+    reason: the wiki's own edit never retypes them, because the names are what
+    the link is, and somebody still has to be able to fix a typo in one.
+
+    One row, as everything on this page is: the same pair told in a second
+    language is a second row and is renamed on its own. The names it had go
+    in the audit row, which is the record and the way back -- a revision keeps
+    a link's words and has no column for either name. A hidden link is renamed
+    without the loop check, since putting it back asks that question anyway.
+    """
+    with db.writing(con):
+        was = con.execute("SELECT name, origin, status FROM origins WHERE id = ?",
+                          (origin_id,)).fetchone()
+        if was is None:
+            raise HTTPException(404, "no such origin")
+        if (body.name, body.origin) == (was["name"], was["origin"]):
+            raise HTTPException(409, "those are the names it already has")
+        if was["status"] == store.LIVE and store.leads_back(
+                con, body.name, body.origin, skip=origin_id):
+            raise HTTPException(
+                409, f"that would close a loop: {body.origin} leads to {body.name}")
+        con.execute("UPDATE origins SET name = ?, origin = ?, edited_by = ? WHERE id = ?",
+                    (body.name, body.origin, f"operator {who['email']}", origin_id))
+        events.record(con, "ORIGIN_RENAME", client=events.client_of(request),
+                      admin_id=who["id"], target_type="origin", target_id=origin_id,
+                      was_name=was["name"], was_origin=was["origin"],
+                      name=body.name, origin=body.origin, note=body.note.strip())
+    return {"id": origin_id, "name": body.name, "origin": body.origin}
+
+
 class ValueIn(Text):
     value: str = Field(min_length=1, max_length=32)
     format: Optional[str] = None
