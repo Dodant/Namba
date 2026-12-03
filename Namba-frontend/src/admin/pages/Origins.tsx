@@ -135,6 +135,13 @@ export default function Origins() {
                   )}
                 </td>
                 <td className="acts">
+                  {/* the wiki's own form, as an entry's edit is; it reads the
+                      public list, so a hidden link has no page there */}
+                  {o.status === 'ACTIVE' && (
+                    <a className="btn small" href={`/origins/${o.id}/edit`} target="_blank" rel="noreferrer">
+                      Edit ↗
+                    </a>
+                  )}
                   <button
                     className="btn small"
                     onClick={() => {
