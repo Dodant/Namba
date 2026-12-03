@@ -410,7 +410,7 @@ function EditFields({ of, others }: { of: Origin; others: Origin[] }) {
         <label htmlFor={`${uid}-${key}`}>
           {m.origins.note} <span className="hint">{m.origins.noteHint}</span>
         </label>
-        <input id={`${uid}-${key}`} maxLength={40} value={value}
+        <input id={`${uid}-${key}`} maxLength={60} value={value}
                onChange={(e) => set(e.target.value)} />
       </div>
       <ImageButton id={`${uid}-${key}i`} value={image} onChange={setImage} onError={setErr} onBusy={onBusy} />
@@ -640,8 +640,7 @@ export function OriginForm({ lang, of, taken, all }: {
                     </label>
                     <input
                       id={`${uid}-n${i}`}
-                      list={`${uid}-names`}
-                      maxLength={80}
+                      maxLength={40}
                       required
                       readOnly={!!of}
                       value={s.name}
@@ -654,7 +653,7 @@ export function OriginForm({ lang, of, taken, all }: {
                     </label>
                     <input
                       id={`${uid}-w${i}`}
-                      maxLength={40}
+                      maxLength={60}
                       value={s.note}
                       onChange={(e) => setStop(i, { note: e.target.value })}
                     />
@@ -711,12 +710,6 @@ export function OriginForm({ lang, of, taken, all }: {
               </button>
             )}
           </div>
-          <datalist id={`${uid}-names`}>
-            {[...new Set(known.flatMap((x) => [x.name, x.origin]))].map((n) => (
-              <option key={n} value={n} />
-            ))}
-          </datalist>
-
           <div className="field">
             <label htmlFor={`${uid}-lang`}>{m.form.writtenIn}</label>
             <div className="select narrow">

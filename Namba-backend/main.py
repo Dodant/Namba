@@ -1519,7 +1519,7 @@ def remove_link(
 
 
 # --- origins ------------------------------------------------------------
-ORIGIN_NAME_MAX, ORIGIN_NOTE_MAX, ORIGIN_BODY_MAX = 80, 40, 600
+ORIGIN_NAME_MAX, ORIGIN_NOTE_MAX, ORIGIN_BODY_MAX = 40, 60, 600
 ORIGIN_COLS = ("id, name, name_note, origin, origin_note, body, author, lang, likes, "
                "name_image, origin_image, edited_by, created_at")
 # what an edit may rewrite and a version keeps: everything but the two names
