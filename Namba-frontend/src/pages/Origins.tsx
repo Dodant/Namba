@@ -640,7 +640,6 @@ export function OriginForm({ lang, of, taken, all }: {
                     </label>
                     <input
                       id={`${uid}-n${i}`}
-                      list={`${uid}-names`}
                       maxLength={80}
                       required
                       readOnly={!!of}
@@ -711,12 +710,6 @@ export function OriginForm({ lang, of, taken, all }: {
               </button>
             )}
           </div>
-          <datalist id={`${uid}-names`}>
-            {[...new Set(known.flatMap((x) => [x.name, x.origin]))].map((n) => (
-              <option key={n} value={n} />
-            ))}
-          </datalist>
-
           <div className="field">
             <label htmlFor={`${uid}-lang`}>{m.form.writtenIn}</label>
             <div className="select narrow">
