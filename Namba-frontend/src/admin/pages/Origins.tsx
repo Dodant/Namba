@@ -128,12 +128,12 @@ export default function Origins() {
             {got.rows.map((o) => (
               <tr key={o.id} className={o.status === 'ACTIVE' ? '' : 'dim'}>
                 <td>
-                  <b>{o.name}</b>
-                  {o.name_note && <span className="hash"> · {o.name_note}</span>}
+                  <b className="nw">{o.name}</b>
+                  {o.name_note && <><br /><span className="hash">{o.name_note}</span></>}
                 </td>
                 <td>
-                  {o.origin}
-                  {o.origin_note && <span className="hash"> · {o.origin_note}</span>}
+                  <span className="nw">{o.origin}</span>
+                  {o.origin_note && <><br /><span className="hash">{o.origin_note}</span></>}
                 </td>
                 <td className="wide">{o.body}</td>
                 <td className="tight">

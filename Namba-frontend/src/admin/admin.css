@@ -227,6 +227,8 @@ tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover { background: var(--sink); }
 td.tight, th.tight { white-space: nowrap; }
 td.right, th.right { text-align: right; }
+/* a name on one line, with what it is free to wrap under it */
+.nw { white-space: nowrap; }
 td.acts { white-space: nowrap; text-align: right; }
 td.acts .btn + .btn { margin-left: 5px; }
 /* a title can be any length a stranger types, and one long one must not push
