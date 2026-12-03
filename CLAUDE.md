@@ -461,11 +461,17 @@ opposite, and only its regex says `[0-9]`.
   as typed.
 
   **A loop is refused by whichever write would close it**: the public create,
-  and an operator putting a hidden link back. `store.leads_back` is the
-  deciding read of both and runs inside the lock. **An edit rewrites a
+  an operator putting a hidden link back, and an operator renaming one.
+  `store.leads_back` is the deciding read of all three and runs inside the
+  lock. **An edit rewrites a
   link's words and never its two names**: the names are what the link is, the
   way a value is what an entry is filed under, so retyping one is a different
-  link and that one is filed. The version an edit replaces goes to
+  link and that one is filed. Correcting
+  a name that is filed wrong is an operator's route
+  (`POST /api/admin/origins/{id}/names`, `Rename` in the panel), as
+  correcting a value is: it asks the loop question a create asks, and the
+  names it replaced go in the audit row, since a version keeps a link's
+  words and has no column for a name. The version an edit replaces goes to
   `origin_revisions` in the same transaction, `author` stays the first writer
   and the editor is `edited_by`. A restore puts a version's words back and is
   an edit itself, so it is undone by another. A link has what an entry has
