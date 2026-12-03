@@ -180,7 +180,6 @@ export const KO: Messages = {
     known: (origin: string) => `이미 있는 이름입니다 — ← ${origin} 사슬이 이어집니다.`,
     has: (entries: string) => `이 이름에는 이미 ${entries}가 있습니다. 다른 유래는 별도 엔트리로 추가됩니다.`,
     required: '모든 이름을 채워 주세요.',
-    same: (name: string) => `${name}의 유래가 자기 자신일 수는 없습니다.`,
     loop: (name: string) => `유래를 따라가면 다시 ${name}입니다.`,
     preview: '목록에서는 이렇게 보입니다',
     previewHint: '이름과 유래를 쓰면 여기에 사슬이 그려집니다.',

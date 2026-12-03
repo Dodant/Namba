@@ -205,7 +205,6 @@ export const FR: Messages = {
     known: (origin: string) => `Déjà présent — la chaîne continue ← ${origin}.`,
     has: (entries: string) => `Ce nom a déjà ${entries}. Une autre origine est une autre entrée.`,
     required: 'Chaque nom est obligatoire.',
-    same: (name: string) => `${name} ne peut pas venir de lui-même.`,
     loop: (name: string) => `En remontant l’origine, on revient à ${name}.`,
     preview: 'Ce que la liste affichera',
     previewHint: 'Écrivez un nom et d’où il vient pour voir la chaîne.',

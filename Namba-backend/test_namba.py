@@ -123,10 +123,16 @@ def test_origins():
     assert file("og-JavaScript", "og-Java", lang="\ud55c\uad6d\uc5b4").status_code == 201
 
     # a loop is refused however long it is and however it is cased
-    for name, origin in (("og-Java", "og-Java"), ("og-java", "OG-JAVASCRIPT"),
+    for name, origin in (("og-java", "OG-JAVASCRIPT"),
                          ("og-\uc790\ubc14", "og-javascript")):
         r = file(name, origin)
         assert r.status_code == 422 and "again" in r.text, (name, origin, r.text)
+    # a name from its own spelling is two things with one name, not a loop,
+    # and it closes none for the links around it
+    twin = file("og-Nike", "OG-NIKE", name_note="company", origin_note="goddess")
+    assert twin.status_code == 201, twin.text
+    assert file("og-Swoosh", "og-nike").status_code == 201
+    assert file("og-nike", "og-swoosh").status_code == 422
     # ...and so is everything a model refuses
     for bad in ({"name": "   "}, {"name": "x" * 41},
                 {"body": "x" * 601}, {"author": "anonymous"}, {"name_note": "x" * 61}):
@@ -249,7 +255,6 @@ def test_origins():
     assert op.post(names, json={"name": "og-Bare", "origin": "og-source"}).status_code == 409
     # a loop is refused here too, and its own old names are not what closes it
     assert op.post(names, json={"name": "og-source", "origin": "OG-BARE"}).status_code == 200
-    assert op.post(names, json={"name": "og-same", "origin": "OG-same"}).status_code == 409
     assert op.post(names, json={"name": b["origin"], "origin": b["name"]}).status_code == 409
     for bad in ({"name": "  ", "origin": "y"}, {"name": "x" * 41, "origin": "y"}):
         assert op.post(names, json=bad).status_code == 422, bad

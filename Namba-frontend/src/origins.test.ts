@@ -33,6 +33,15 @@ test('a loop is seen, and following one still ends', () => {
   assert.equal(chain(byName([...JAVA, back]), JAVA[0]).length, 4)
 })
 
+test('a name from its own spelling is a link, drawn once and ending there', () => {
+  const twin = L('Nike', 'nike')
+  assert.equal(loops(byName([twin]), twin), false)
+  assert.deepEqual(rows([twin]), [[twin]])
+  const from = L('Swoosh', 'Nike')
+  assert.deepEqual(rows([twin, from]), [[from, twin]])
+  assert.equal(loops(byName([twin, from]), L('Nike', 'Swoosh')), true)
+})
+
 test("the reader's language wins a pair, and a pair is drawn once", () => {
   const both = [L('Python', 'Monty Python'), L('python', 'monty python', '한국어'), L('Perl', 'pearl')]
   assert.deepEqual(preferLang(both, '한국어').map((e) => e.lang), ['한국어', 'English'])

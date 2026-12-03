@@ -185,7 +185,6 @@ export const JA: Messages = {
     known: (origin: string) => `すでにある名前です — ← ${origin} へ連鎖が続きます。`,
     has: (entries: string) => `この名前にはすでに${entries}あります。別の由来は別の項目として追加されます。`,
     required: 'すべての名前を入力してください。',
-    same: (name: string) => `${name} の由来を自分自身にはできません。`,
     loop: (name: string) => `由来をたどると ${name} に戻ってしまいます。`,
     preview: '一覧での表示',
     previewHint: '名前と由来を書くと、ここに連鎖が表示されます。',

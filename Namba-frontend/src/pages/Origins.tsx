@@ -597,7 +597,6 @@ export function OriginForm({ lang, of, taken, all }: {
     e.preventDefault()
     if (draft.some((d) => !d.name || !d.origin)) return setErr(m.origins.required)
     for (const d of draft) {
-      if (nameKey(d.name) === nameKey(d.origin)) return setErr(m.origins.same(d.name))
       if (loops(names, d)) return setErr(m.origins.loop(d.name))
     }
     if (!validNickname(author)) return setErr(m.common.nicknameRequired)

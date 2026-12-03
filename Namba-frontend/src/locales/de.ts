@@ -202,7 +202,6 @@ export const DE: Messages = {
     known: (origin: string) => `Schon vorhanden — die Kette geht weiter ← ${origin}.`,
     has: (entries: string) => `Dieser Name hat bereits ${entries}. Eine andere Herkunft ist ein weiterer Eintrag.`,
     required: 'Jeder Name ist erforderlich.',
-    same: (name: string) => `${name} kann nicht von sich selbst kommen.`,
     loop: (name: string) => `Folgt man der Herkunft, landet man wieder bei ${name}.`,
     preview: 'So zeigt es die Liste',
     previewHint: 'Schreiben Sie einen Namen und woher er kommt, um die Kette zu sehen.',
