@@ -184,7 +184,6 @@ export const ZH_HANS: Messages = {
     known: (origin: string) => `这个名字已经存在 — 链条继续 ← ${origin}。`,
     has: (entries: string) => `这个名字已有${entries}。另一个由来会成为另一个条目。`,
     required: '每个名字都必须填写。',
-    same: (name: string) => `${name} 不能源自它自己。`,
     loop: (name: string) => `顺着由来追溯会回到 ${name}。`,
     preview: '列表中的显示效果',
     previewHint: '写下名字和它的由来，这里就会画出链条。',

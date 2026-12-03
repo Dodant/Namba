@@ -532,8 +532,12 @@ def leads_back(con, name, origin, skip=None):
     one -- which passes its own id as `skip`, since the row as it stands is
     the link being replaced and not one the new names can loop through. It walks every live
     link rather than the first per name, because a name may have two origins
-    filed and a loop through the second is still a loop. A name that is its
-    own origin is the shortest one and needs no branch of its own.
+    filed and a loop through the second is still a loop.
+
+    A name filed as coming from its own spelling is not one: Nike the company
+    came from Nike the goddess, two things with one name, and the notes say
+    which is which. Such a link leads nowhere but itself, so it closes no
+    longer loop either, and the walk below passes one by.
 
     Names are compared case-folded and stored as typed, which is the rule
     `/a/` reads by; `nameKey` in the front end's `origins.ts` is the same
@@ -550,6 +554,8 @@ def leads_back(con, name, origin, skip=None):
     for r in con.execute("SELECT name, origin FROM origins WHERE status = ? AND id IS NOT ?",
                          (LIVE, skip)):
         up.setdefault(key(r["name"]), set()).add(key(r["origin"]))
+    if key(name) == key(origin):
+        return False
     target, todo, seen = key(name), [key(origin)], set()
     while todo:
         k = todo.pop()

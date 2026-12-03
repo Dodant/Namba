@@ -315,7 +315,9 @@ joining, the loop guard and the language rule below.
   two tables number their rows apart.
 - **A loop is refused in the form and survived in the list.** `loops` stops a
   chain that arrives back at its own first name; `chain` carries a seen set
-  anyway, since the form is not the only way to write to an open API.
+  anyway, since the form is not the only way to write to an open API. A name from its own
+  spelling — `Nike ← Nike` — is not one: `loops` lets it by, and `rows` does
+  not count it as its own origin, or the link would hide itself.
 - **A row is a link to `/origins/:id`**, the entry: that link and every link
   it leads back through, each with its story.
   The page is worked out from the whole list like the rows are, so there is

@@ -51,9 +51,12 @@ export function chain<T extends Link>(names: Map<string, T>, first: T): T[] {
   return out
 }
 
-/** Does following `e` back arrive at `e`'s own name? */
+/** Does following `e` back arrive at `e`'s own name? A name from its own
+    spelling does not count: that is two things sharing one, and the notes
+    say which. */
 export function loops(names: Map<string, Link>, e: Link): boolean {
   const target = nameKey(e.name)
+  if (nameKey(e.origin) === target) return false
   const seen = new Set<string>()
   for (let k = nameKey(e.origin); !seen.has(k); ) {
     if (k === target) return true
@@ -68,10 +71,12 @@ export function loops(names: Map<string, Link>, e: Link): boolean {
 /** The list as chains. An entry a chain already draws gets no row of its
     own, and that is the entry `byName` holds for a name that is somebody's
     origin -- not every entry under that name. A name's second origin is in
-    no chain, so without a row it would be live and on no page. */
+    no chain, so without a row it would be live and on no page. Nor is a
+    name from its own spelling its own origin here, or it would hide itself. */
 export function rows<T extends Link>(list: readonly T[]): T[][] {
   const names = byName(list)
-  const origins = new Set(list.map((e) => nameKey(e.origin)))
+  const origins = new Set(list.map((e) => nameKey(e.origin))
+    .filter((k, i) => k !== nameKey(list[i].name)))
   return list
     .filter((e) => !origins.has(nameKey(e.name)) || names.get(nameKey(e.name)) !== e)
     .map((e) => chain(names, e))

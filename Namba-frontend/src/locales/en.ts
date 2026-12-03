@@ -224,7 +224,6 @@ export const EN = {
     known: (origin: string) => `Already here — the chain continues ← ${origin}.`,
     has: (entries: string) => `This name already has ${entries}. Another origin is another entry.`,
     required: 'Every name is required.',
-    same: (name: string) => `${name} cannot come from itself.`,
     loop: (name: string) => `Following this back arrives at ${name} again.`,
     preview: 'How the list will draw it',
     previewHint: 'Write a name and where it came from to see the chain.',

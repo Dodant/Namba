@@ -1594,8 +1594,8 @@ def create_origin(o: OriginIn, who=Depends(guard), con=Depends(get_db)):
 
     The same pair twice is two rows and is allowed -- the second is the story
     told again, usually in another language, and the list draws one of them.
-    What is refused is a loop, since a name cannot come from itself however
-    many steps it takes, and that read is inside the lock.
+    What is refused is a loop through other names, and that read is inside
+    the lock; a name from its own spelling is two things sharing one.
     """
     author = nick(o.author)
     with writing(con):
