@@ -96,3 +96,15 @@ them decide (ADR-0007).
   `purge_origin` left a link's pictures on disk; it removes them by the rule
   `purge` has. And the back office's tallies did not know the `ORIGIN*`
   actions or a link's open flags, which are now counted.
+
+- 2026-12-03: an operator may retype a link's two names. The decision stood
+  as "an edit never changes the names" with no exception, which left a typo
+  in a name correctable by nobody: the requester asked for the back office to
+  be able to. `POST /api/admin/origins/{id}/names` is the twin of the
+  operator's renumber and the open edit is unchanged. It renames one row, so
+  the same pair told in a second language is renamed separately; and the
+  names it replaced are in the `ORIGIN_RENAME` audit row rather than in
+  `origin_revisions`, which has no column for either and was not given one.
+  `leads_back` took a `skip` for it, since the row as it stands is the link
+  being replaced. The same day a name's cap went from 80 to 40 characters and
+  a note's from 40 to 60, with no live name over 40.

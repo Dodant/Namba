@@ -289,7 +289,7 @@ joining, the loop guard and the language rule below.
   and "+ Add translation" is `/origins/:id/translate` — the filing form with
   the names fixed and the languages already told off the menu. The History
   aside is `PostForm`'s too, each row titled `name ← origin` with that
-  version's notes and story under it, since the names never differ; a
+  version's notes and story under it, since a version keeps words and not names; a
   restore refills the fields from what came back.
 - **An entry is laid out as `PostPage` lays out a number's**, with its
   classes: the hero with the name where the numeral is, the meta row's like
@@ -329,7 +329,10 @@ joining, the loop guard and the language rule below.
   link with its status, hidden ones included, and a Hide that is its own
   undo. One row is one link there too, so hiding one cuts a chain at that
   point and takes nothing else. A refusal — the 409 for a link that would now
-  close a loop — is drawn inside the dialog.
+  close a loop — is drawn inside the dialog. `Edit ↗` on a live
+  row is the wiki's own form, as an entry's is, and `Rename` is the one
+  thing that form refuses: the two names, over `adm.renameOrigin`, with the
+  refusals — the same names back again, a loop — drawn inside the dialog.
 
 ## Two kinds of language
 

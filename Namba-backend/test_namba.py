@@ -235,6 +235,27 @@ def test_origins():
     assert a["id"] in [o["id"] for o in live()]
     assert flag().status_code == 201, "a closed report does not hold the next one"
 
+    # the operator's rename: the one write that retypes a link's two names
+    bare = [o for o in live() if o["name"] == "og-bare"][0]
+    names = f"/api/admin/origins/{bare['id']}/names"
+    assert c.post(names, json={"name": "x", "origin": "y"}).status_code == 401
+    r = op.post(names, json={"name": "og-Bare", "origin": "og-source", "note": "typo"})
+    assert r.status_code == 200, r.text
+    now_ = [o for o in live() if o["id"] == bare["id"]][0]
+    assert (now_["name"], now_["origin"], now_["author"]) == ("og-Bare", "og-source", "ada"), now_
+    assert now_["edited_by"].startswith("operator "), now_
+    audit = _events(action="ORIGIN_RENAME", target_id=bare["id"])
+    assert len(audit) == 1 and audit[0]["admin_id"] and "og-src" in audit[0]["meta"], audit
+    assert op.post(names, json={"name": "og-Bare", "origin": "og-source"}).status_code == 409
+    # a loop is refused here too, and its own old names are not what closes it
+    assert op.post(names, json={"name": "og-source", "origin": "OG-BARE"}).status_code == 200
+    assert op.post(names, json={"name": "og-same", "origin": "OG-same"}).status_code == 409
+    assert op.post(names, json={"name": b["origin"], "origin": b["name"]}).status_code == 409
+    for bad in ({"name": "  ", "origin": "y"}, {"name": "x" * 41, "origin": "y"}):
+        assert op.post(names, json=bad).status_code == 422, bad
+    assert op.post("/api/admin/origins/999999/names",
+                   json={"name": "x", "origin": "y"}).status_code == 404
+
     hid = op.post(f"/api/admin/origins/{b['id']}/status",
                   json={"status": "HIDDEN", "note": "spam"})
     assert hid.status_code == 200 and hid.json()["was"] == "ACTIVE", hid.text

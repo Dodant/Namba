@@ -376,6 +376,12 @@ export const adm = {
       `/api/admin/origins/${id}/status`, json('POST', { status, note }),
     ),
 
+  /** The Origins twin of renumber: the one write that retypes a link's names. */
+  renameOrigin: (id: number, name: string, origin: string, note: string) =>
+    req<{ id: number; name: string; origin: string }>(
+      `/api/admin/origins/${id}/names`, json('POST', { name, origin, note }),
+    ),
+
   originFlags: (id: number) => req<OriginFlag[]>(`/api/admin/origins/${id}/flags`),
 
   /** Closes every open flag on the link and does nothing to the link. */
@@ -446,6 +452,7 @@ export const ACTION_LABEL: Record<string, string> = {
   ORIGIN_FLAG: 'flagged an origin',
   ORIGIN_FLAGS_CLOSE: 'closed the flags on an origin',
   ORIGIN_REVERT: 'restored an origin\'s earlier version',
+  ORIGIN_RENAME: 'changed an origin\'s names',
   ORIGIN_HIDE: 'hid an origin',
   ORIGIN_DELETE: 'removed an origin',
   ORIGIN_RESTORE: 'put an origin back',

@@ -25,6 +25,9 @@ export default function Origins() {
   const [busy, run] = useAction(setSaid)
   const [ask, setAsk] = useState<OriginRow | null>(null)
   const [note, setNote] = useState('')
+  // the link being renamed, and the two names as typed so far
+  const [naming, setNaming] = useState<OriginRow | null>(null)
+  const [names, setNames] = useState({ name: '', origin: '' })
   // the link whose flags are open in the dialog, and the flags once they arrive
   const [flagged, setFlagged] = useState<OriginRow | null>(null)
   const [flags, setFlags] = useState<OriginFlag[]>([])
@@ -41,6 +44,16 @@ export default function Origins() {
     run(async () => {
       await adm.closeOriginFlags(flagged.id, note)
       setFlagged(null)
+      setNote('')
+      load()
+    })
+  }
+
+  function rename() {
+    if (!naming) return
+    run(async () => {
+      await adm.renameOrigin(naming.id, names.name, names.origin, note)
+      setNaming(null)
       setNote('')
       load()
     })
@@ -146,6 +159,16 @@ export default function Origins() {
                     className="btn small"
                     onClick={() => {
                       setSaid('')
+                      setNames({ name: o.name, origin: o.origin })
+                      setNaming(o)
+                    }}
+                  >
+                    Rename
+                  </button>
+                  <button
+                    className="btn small"
+                    onClick={() => {
+                      setSaid('')
                       setAsk(o)
                     }}
                   >
@@ -185,6 +208,36 @@ export default function Origins() {
                    onChange={setNote} />
         {/* in the dialog, not behind it: the page under a modal is inert */}
         {said && <p className="err" role="alert">{said}</p>}
+      </Confirm>
+
+      <Confirm
+        open={!!naming}
+        title="Change the names?"
+        verb="Change them"
+        busy={busy}
+        onCancel={() => { setNaming(null); setNote('') }}
+        onOk={rename}
+      >
+        {said && <p className="err" role="alert">{said}</p>}
+        <p>
+          This link becomes a link between the two names typed here, and any
+          chain it was part of is rejoined by them. Its story, notes and
+          comments stay. The same pair told in another language is a row of
+          its own and keeps its names. The names it has now are kept in the
+          audit log, which is the way back.
+        </p>
+        <div className="field">
+          <label htmlFor="og-rn-name">Name</label>
+          <input id="og-rn-name" maxLength={40} value={names.name}
+                 onChange={(e) => setNames({ ...names, name: e.target.value })} />
+        </div>
+        <div className="field">
+          <label htmlFor="og-rn-origin">Came from</label>
+          <input id="og-rn-origin" maxLength={40} value={names.origin}
+                 onChange={(e) => setNames({ ...names, origin: e.target.value })} />
+        </div>
+        <NoteField label="Note" value={note} placeholder="Why — kept in the audit log"
+                   onChange={setNote} />
       </Confirm>
 
       <Confirm

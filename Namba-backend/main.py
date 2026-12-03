@@ -25,7 +25,7 @@ import og_image
 import seo
 from db import UPLOAD_DIR, get_db, nfc, now, writing
 from store import (
-    LIVE, Text, apply_snapshot, fetch_one, guard_public, load_snapshot,
+    LIVE, ORIGIN_NAME_MAX, Text, apply_snapshot, fetch_one, guard_public, load_snapshot,
     leads_back, refuse_a_future_year, resolve_format, section_of, section_sql,
     section_where, shape, snapshot, ungroup, write_tags,
 )
@@ -1519,7 +1519,7 @@ def remove_link(
 
 
 # --- origins ------------------------------------------------------------
-ORIGIN_NAME_MAX, ORIGIN_NOTE_MAX, ORIGIN_BODY_MAX = 40, 60, 600
+ORIGIN_NOTE_MAX, ORIGIN_BODY_MAX = 60, 600
 ORIGIN_COLS = ("id, name, name_note, origin, origin_note, body, author, lang, likes, "
                "name_image, origin_image, edited_by, created_at")
 # what an edit may rewrite and a version keeps: everything but the two names
@@ -1579,8 +1579,8 @@ def list_origins(con=Depends(get_db)):
     """Every live link, oldest first. The front end joins them into chains.
 
     ponytail: the whole table in one answer, because a chain can only be drawn
-    from all of its links and a page of them would cut one in half. Rows are
-    capped at 80 + 40 + 80 + 40 + 600 characters; when this is too many to
+    from all of its links and a page of them would cut one in half. Every
+    field of a row is capped; when this is too many to
     send, the answer is the server joining chains, not paging links.
     """
     return [dict(r) for r in con.execute(
