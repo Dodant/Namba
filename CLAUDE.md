@@ -463,7 +463,10 @@ opposite, and only its regex says `[0-9]`.
   **A loop is refused by whichever write would close it**: the public create,
   an operator putting a hidden link back, and an operator renaming one.
   `store.leads_back` is the deciding read of all three and runs inside the
-  lock. **An edit rewrites a
+  lock. **A name from its own spelling is not a loop**: Nike the company came
+  from Nike the goddess, two things with one name, and the notes are what
+  says which. Such a link leads only to itself, so it closes no longer loop
+  either. **An edit rewrites a
   link's words and never its two names**: the names are what the link is, the
   way a value is what an entry is filed under, so retyping one is a different
   link and that one is filed. Correcting

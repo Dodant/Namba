@@ -108,3 +108,13 @@ them decide (ADR-0007).
   `leads_back` took a `skip` for it, since the row as it stands is the link
   being replaced. The same day a name's cap went from 80 to 40 characters and
   a note's from 40 to 60, with no live name over 40.
+
+- 2026-12-03: a name may come from its own spelling. `leads_back` refused
+  `Nike ← Nike` as the shortest loop, and the requester met it filing Nike
+  the company from Nike the goddess: names are joined by spelling alone, so
+  two things that share one could not be linked at all. The one-step case is
+  let by in `leads_back` and in the form's `loops`, and the form's own
+  "cannot come from itself" check and its seven strings went. A loop through
+  other names is refused as before. `rows` stopped counting such a link as
+  its own origin, which would have left it live and on no row. Nothing asks
+  that the two notes differ.
