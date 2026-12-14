@@ -1388,9 +1388,10 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
    same size. The h1 on /n/ is the numeral and takes .hero .num over this on
    specificity -- all it keeps from here is the margin. */
 .hero h1, .hero-said p { margin: 0; font-size: clamp(22px, 3.4vw, 27px); font-weight: 400; line-height: 1.15; }
-/* 200px is a floor a 320px screen can still pay: the numeral beside it is 44px
-   at that width, so the two share the line instead of the title being pushed
-   under a number it is the caption for */
+/* the column a hero's kicker and its subject stand in. 200px is a floor a
+   320px screen can still pay with the pill beside it, so the two share the
+   line; on /n/, /a/ and /c/ the subject is the numeral, fitted to what the
+   column is given */
 .hero-said { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: min(200px, 100%); }
 /* Add another meaning is the header's pill over again: the sign stays and the
    words are clipped, not removed, so the link keeps its name. Earlier than the
@@ -1436,8 +1437,9 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
    value starts at the short band's size and is shrunk to the row it is on,
    so the size answers to the value's real width and not to which side of 4
    and 7 characters it fell. One line always -- a value is 32 characters at
-   most, and at the 20% floor that still fits a 320px screen. The caption
-   beside it takes the next line when the numeral has taken this one. */
+   most, and at the 20% floor that still fits a 320px screen. On an entry's
+   page the title beside it takes the next line when the numeral has taken
+   this one; on a number's page the numeral has the column to itself. */
 @supports (text-fit: shrink) {
   .hero .num:is(.mid, .long) { font-size: clamp(44px, 11vw, 104px); letter-spacing: -0.06em; }
   .detail .hero .num:is(.mid, .long) { font-size: clamp(38px, 9vw, 64px); letter-spacing: -0.055em; }
