@@ -559,7 +559,12 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
 .btn.outline:hover { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 
 /* --- filter rows -------------------------------------------------- */
-.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: clamp(16px, 3vw, 22px); }
+.chips {
+  display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: clamp(16px, 3vw, 22px);
+  /* the rows share the chips out rather than filling each and leaving one
+     over on the last; the line above is what a browser without it keeps */
+  flex-wrap: balance;
+}
 .chip {
   padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px;
   background: var(--panel); cursor: pointer;
