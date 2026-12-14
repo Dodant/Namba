@@ -1459,9 +1459,9 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
   /* the column's 4px was air on top of a line box's own; with that trimmed
      away it is the whole gap, and a label that close reads as touching */
   .hero-said:has(> .num) { gap: 10px; }
-  .hero > .btn { height: calc(1lh + 20px); padding-block: 0; }
-  .hero > .btn > span { text-box: trim-both cap alphabetic; }
-  .hero > .btn .lbl { overflow: clip visible; }
+  :is(.acts-main, .hero) > .btn { height: calc(1lh + 20px); padding-block: 0; }
+  :is(.acts-main, .hero) > .btn > span { text-box: trim-both cap alphabetic; }
+  :is(.acts-main, .hero > .btn) .lbl { overflow: clip visible; }
 }
 @media (max-width: 1130px) {
   .hero > .btn .lbl { width: 0; opacity: 0; }
