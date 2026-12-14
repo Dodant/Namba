@@ -536,7 +536,10 @@ sanitiser config to get wrong.
   column for every "7" — the class comes from `numSize()` in `format.ts`, shared
   with the feed rows, the cards and both heroes, because one font size either
   shouts at "7" or breaks on "1960년 4월 16일 오후 3시" and a viewport clamp
-  cannot tell those apart. The Integer tab bands by magnitude, the
+  cannot tell those apart. The two heroes ask the line instead where it can
+  answer: under `@supports (text-fit: shrink)` every value starts at the short
+  band's size on one line and is shrunk to the row, so `.mid` and `.long` are
+  the fallback there and the caption wraps under a numeral that took the row. The Integer tab bands by magnitude, the
   Abbreviation tab by first letter — `ABBR_BUCKETS` in `api.ts`: A to W, then
   X – Z together, then 0 – 9 last, the keys the API returns in `bucket` — and
   the Calendar tab by month, `MONTH_BUCKETS`, January to December. The other
@@ -911,6 +914,13 @@ What actually changes shape, rather than size:
   format would need no re-measuring. `flex: none` on the children is not optional: a
   nowrap flex row shrinks them by default, which compresses the labels instead
   of overflowing them.
+
+  Where a box can scroll on one axis alone — `@supports
+  named-feature(single-axis-scroll-container)` — the strip is `overflow: auto
+  clip` and draws its rule as `.tabs` does, a border with the tab hanging a
+  pixel over it. Everywhere else `overflow-x: auto` makes the other axis a
+  scroller too, so the rule is an inset shadow and nothing hangs out to be
+  scrolled. Two drawings of one strip: change the rule in both.
 
   **The scroll is only half of it.** The tab you are on can start off the end
   of the strip, and five tabs with no underline on any of them is a page that
