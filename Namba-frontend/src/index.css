@@ -305,7 +305,7 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
 .top {
   display: flex;
   align-items: flex-end;
-  gap: 12px 18px;
+  gap: 12px 28px;
   padding: clamp(18px, 3vw, 26px) 0 clamp(14px, 2vw, 18px);
   flex-wrap: wrap;
   border-bottom: 1px solid var(--ink);
