@@ -343,6 +343,9 @@ export function Confirm(
     <dialog
       className="ask"
       ref={box}
+      /* a press on the backdrop is Cancel too; it arrives as the same cancel
+         event Escape does, so the handler below answers both */
+      closedby="any"
       /* Escape fires this. Cancelling our own way rather than letting the
          browser close it keeps the caller's state and the element in step. */
       onCancel={(e) => {
