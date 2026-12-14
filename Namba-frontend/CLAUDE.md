@@ -456,7 +456,13 @@ sanitiser config to get wrong.
   every capsule for as long as it holds the focus.
 - Hover is a 120ms colour transition and nothing else moves. No transform, no
   size change, so a pointer running down a list of rows leaves no trail. A
-  `prefers-reduced-motion` block cuts it.
+  `prefers-reduced-motion` block cuts it. The one size that does run is a
+  pill folding its words away at a breakpoint — the header's three at 900, the
+  hero's `Add another meaning` at 1130: the label's width goes to 0 and the
+  pill's padding to a circle's over 220ms, because nothing there answers a
+  pointer and a window dragged across the line otherwise sees two layouts cut
+  together. `interpolate-size: allow-keywords` on those two groups is what
+  lets `auto` be one end of it; a browser without it gets the cut.
 - **The wiki's words select and the app's words do not.** One `:is()` list
   near the top of `index.css` holds the app's: every control, every label
   naming a section or a field, and every sentence the page says about itself
@@ -860,7 +866,7 @@ scrolled to the tab you are on rather than left at its start.
 What actually changes shape, rather than size:
 
 - **The header.** One row above 900. Below it the three pills lose their
-  labels and keep their icons — `.lbl` is clipped to a pixel, not
+  labels and keep their icons — `.lbl` is folded to no width, not
   `display: none`, so each link keeps its accessible name — as circles the
   exact height of the search box, sized off `--ctl-font` so they grow with
   the box at a coarse pointer; and the search and the pills stay on one row:
