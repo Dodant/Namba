@@ -1272,6 +1272,9 @@ html:lang(zh-Hans) .ix.dated .yr { width: 15ch; }
   max-height: calc(100dvh - 40px);
   overflow-y: auto; overscroll-behavior-y: contain;
 }
+/* A scroll port inside the page gets a bar in the page's own line colour and
+   half the width: the OS one is a grey gutter down a column of warm paper. */
+.side, .side .revs { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 /* Where the header is sticky the rail stops under it, not behind it: 104 is
    the header and its air, the figure scroll-padding-top uses beside .top. */
 @media (min-width: 901px) {

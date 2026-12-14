@@ -558,6 +558,8 @@ tbody tr.open:focus-visible {
 }
 .sheet-top h2 { margin: 0; flex: 1; font-size: 14px; font-weight: 600; }
 .sheet-body { flex: 1; overflow-y: auto; padding: 14px 16px 0; }
+/* the panel's inner scroll ports: a thin bar in the hairline colour */
+.src, .sheet-body { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 /* sticky rather than in the scroll: the two decisions must not scroll out of
    reach behind a dozen reports, which is exactly when they matter most */
 .sheet-acts {
