@@ -223,7 +223,11 @@ every link in the panel is wrong in one of them.
   and half of them wrong. Not `window.confirm` either — it blocks the event loop
   and cannot hold the note field these actions want. Its copy always says what
   will happen *and what survives it*, because on this wiki the second half is
-  the surprising one.
+  the surprising one. `closedby="any"` makes a press on the backdrop a Cancel:
+  it arrives as the `cancel` event Escape sends, so `onCancel` answers both.
+  The drawer does not take it — a stray press there would close a queue. Both
+  fade in and neither fades out, since a dialog's words belong to the state
+  that opened it and are gone the moment it closes.
 - **A diff line's sign is mapped to a class name, never interpolated.** `-` and
   `+` are not valid in one, and built by template the name is one the
   stylesheet can never match. `SIGN` in `Entry.tsx` is the mapping and
@@ -449,7 +453,10 @@ sanitiser config to get wrong.
 - Every control the reader types in or presses is a capsule —
   `border-radius: 999px` — buttons, chips, selects and inputs alike. The
   textarea is the one exception: at 104px tall a 999px radius is a half-circle
-  at each end and the text runs into it, so it takes 20px. Containers are not
+  at each end and the text runs into it, so it takes 20px. It is also as tall
+  as what is written in it (`field-sizing: content`), up to `60dvh`, so a long
+  entry is read whole and Publish stays on the page; a browser without the
+  property keeps the 104px box and its grip. Containers are not
   controls and keep `--radius`: panels, cards, the picker, images.
 - The focus ring sets no `border-radius` of its own. An outline already
   follows the radius the element has, and a radius forced here squares off
@@ -463,6 +470,15 @@ sanitiser config to get wrong.
   pointer and a window dragged across the line otherwise sees two layouts cut
   together. `interpolate-size: allow-keywords` on those two groups is what
   lets `auto` be one end of it; a browser without it gets the cut.
+  **Two more things arrive rather than appear, and neither answers a pointer
+  passing over it either.** A "See more" popover fades over 140ms with 4px of
+  travel, in and out; the phone's band popover fades in only, because all of
+  its placement hangs off `:popover-open` and a fade out would be drawn with
+  none of it. And a `<details>` opens down its own height over 200ms through
+  `::details-content` — every fold **except the index's**: a band is hundreds
+  of rows to lay out per frame, and its folds call `measure` the moment they
+  open, which mid-flight reads a box still closed. `details:not(.ix-bands *,
+  .chips-fold)` is that line; a fold added to the index belongs behind it.
 - **The wiki's words select and the app's words do not.** One `:is()` list
   near the top of `index.css` holds the app's: every control, every label
   naming a section or a field, and every sentence the page says about itself
@@ -548,7 +564,12 @@ sanitiser config to get wrong.
   the fallback there. On `/p/:id` the title wraps under a numeral that took
   the row; on `/n/`, `/a/` and `/c/` the numeral is alone in its column and
   is fitted to what `Add another meaning` leaves — and below 1130 that pill is
-  its `+` alone, the words clipped as the header's are. The Integer tab bands by magnitude, the
+  its `+` alone, the words clipped as the header's are. Under `@supports
+  (text-box: trim-both cap alphabetic)` the numeral's box is trimmed to its
+  digits and the pill's words to their capitals, so the air over one and the
+  centre of the other are not a font's line metrics; the pill's height is
+  spelled out there because its padding was measuring the untrimmed line, and
+  `.lbl` clips on the inline axis alone or the trim takes its descenders. The Integer tab bands by magnitude, the
   Abbreviation tab by first letter — `ABBR_BUCKETS` in `api.ts`: A to W, then
   X – Z together, then 0 – 9 last, the keys the API returns in `bucket` — and
   the Calendar tab by month, `MONTH_BUCKETS`, January to December. The other
