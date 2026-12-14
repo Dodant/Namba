@@ -850,6 +850,17 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
 }
 /* any fold whose summary is an .ix-fold: the index's, and the comments' */
 details:not([open]) > .ix-fold::before { transform: rotate(-90deg); }
+/* A fold opens down its own height rather than cutting the page below it to
+   a new place. Not the index's: a band is hundreds of rows to lay out on
+   every frame, and its folds are measured the moment they open (`measure` in
+   Home.tsx), which mid-flight would be a measurement of a box still closed.
+   The clip has a margin so a focus ring on the last control is not shaved. */
+details:not(.ix-bands *, .chips-fold) { interpolate-size: allow-keywords; }
+details:not(.ix-bands *, .chips-fold)::details-content {
+  block-size: 0; overflow-y: clip; overflow-clip-margin: 4px;
+  transition: block-size 0.2s ease, content-visibility 0.2s allow-discrete;
+}
+details[open]:not(.ix-bands *, .chips-fold)::details-content { block-size: auto; }
 .ix-fold:hover, .ix-fold:hover::before { color: var(--ink); }
 /* Historical events and deaths, under the month's own list. Their summaries are the
    .ix-fold above -- the same disclosure a number past FOLD_OVER gets, and the
