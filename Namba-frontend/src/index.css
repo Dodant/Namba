@@ -466,7 +466,12 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
   width: min(360px, calc(100vw - 32px)); padding: 5px;
   border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--panel); box-shadow: var(--shadow);
+  /* arrives as every floating layer does -- see .ix-pop. In only: React
+     takes the box out of the document when it closes, and there is nothing
+     left to fade. */
+  transition: opacity 0.14s ease, translate 0.14s ease;
 }
+@starting-style { .search-suggestions { opacity: 0; translate: 0 -4px; } }
 .search-suggestions a, .search-all {
   display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px;
   width: 100%; padding: 7px 8px; border: 0; border-radius: 5px;
@@ -1453,7 +1458,9 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
 /* A line box is taller than its letters, and by a different amount in each
    face -- so the air over a numeral and the centre of a pill were both set by
    font metrics nobody chose. Trimmed to the capitals and the baseline, the
-   numeral's box is the digits and the pill's words sit in its middle. The
+   numeral's box is the digits and the pill's words sit in its middle -- the
+   header's three pills the same, since they are the pills that carry their
+   words in a span to trim. The
    pill keeps the height its padding gave it, spelled out, because the padding
    was measuring a line that is now shorter; and the label clips sideways
    only, or its descenders go with the trim. */
@@ -2012,7 +2019,14 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
     /* eighteen languages is a scroll, and on a phone in landscape 320px is
        most of the window -- dvh keeps the menu inside the visible part */
     max-height: min(320px, 60dvh);
+    /* arrives and leaves as .ix-pop does: same 140ms, same 4px */
+    opacity: 0; translate: 0 -4px;
+    transition: opacity 0.14s ease, translate 0.14s ease,
+                overlay 0.14s allow-discrete, display 0.14s allow-discrete;
+    scrollbar-width: thin; scrollbar-color: var(--line) transparent;
   }
+  .select select:open::picker(select) { opacity: 1; translate: 0 0; }
+  @starting-style { .select select:open::picker(select) { opacity: 0; translate: 0 -4px; } }
   .select option {
     display: flex; align-items: center; gap: 8px;
     padding: 7px 11px; border-radius: 6px; color: var(--ink-soft);
