@@ -458,6 +458,11 @@ sanitiser config to get wrong.
   entry is read whole and Publish stays on the page; a browser without the
   property keeps the 104px box and its grip. Containers are not
   controls and keep `--radius`: panels, cards, the picker, images.
+- A row of chips is `flex-wrap: balance` after its `wrap`: the rows share the
+  chips out, where plain wrapping fills each and leaves one over on the last.
+  A scroll port inside the page — the rail, its revision list, a select's
+  picker — draws a thin bar in `--line`; the OS one is a grey gutter down a
+  column of warm paper.
 - The focus ring sets no `border-radius` of its own. An outline already
   follows the radius the element has, and a radius forced here squares off
   every capsule for as long as it holds the focus.
@@ -474,7 +479,10 @@ sanitiser config to get wrong.
   passing over it either.** A "See more" popover fades over 140ms with 4px of
   travel, in and out; the phone's band popover fades in only, because all of
   its placement hangs off `:popover-open` and a fade out would be drawn with
-  none of it. And a `<details>` opens down its own height over 200ms through
+  none of it. The search suggestions and a select's picker take the same
+  140ms and 4px, so the floating layers are one motion as they are one
+  treatment; the suggestions fade in only, since React takes the box out of
+  the document when it closes. And a `<details>` opens down its own height over 200ms through
   `::details-content` — every fold **except the index's**: a band is hundreds
   of rows to lay out per frame, and its folds call `measure` the moment they
   open, which mid-flight reads a box still closed. `details:not(.ix-bands *,
@@ -566,7 +574,8 @@ sanitiser config to get wrong.
   is fitted to what `Add another meaning` leaves — and below 1130 that pill is
   its `+` alone, the words clipped as the header's are. Under `@supports
   (text-box: trim-both cap alphabetic)` the numeral's box is trimmed to its
-  digits and the pill's words to their capitals, so the air over one and the
+  digits and the pill's words to their capitals — the header's three pills
+  with it, being the other pills that carry their words in a span — so the air over one and the
   centre of the other are not a font's line metrics; the pill's height is
   spelled out there because its padding was measuring the untrimmed line, and
   `.lbl` clips on the inline axis alone or the trim takes its descenders. The Integer tab bands by magnitude, the
