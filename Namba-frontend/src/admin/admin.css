@@ -198,7 +198,7 @@ a:hover { text-decoration: underline; }
   padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--panel); width: 100%;
 }
-.field textarea { min-height: 62px; resize: vertical; }
+.field textarea { min-height: 62px; resize: vertical; field-sizing: content; max-height: 50dvh; }
 .field input:focus, .field select:focus, .field textarea:focus {
   border-color: var(--accent); outline: none;
 }

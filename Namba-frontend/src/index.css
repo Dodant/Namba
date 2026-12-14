@@ -2002,6 +2002,11 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
 .field textarea {
   min-height: 104px; resize: vertical; font-size: var(--fs-body); line-height: 1.55;
   border-radius: 20px; padding: 12px 17px;
+  /* the box is as tall as what is written in it, so a long entry is read whole
+     rather than through a four-line window; past most of a screen it scrolls,
+     or Publish leaves the page. Where this is not understood the box keeps
+     its min-height and the grip. */
+  field-sizing: content; max-height: 60dvh;
 }
 .row { display: flex; gap: 14px; flex-wrap: wrap; }
 .row > * { flex: 1; }
