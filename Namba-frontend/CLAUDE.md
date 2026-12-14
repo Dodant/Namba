@@ -539,7 +539,10 @@ sanitiser config to get wrong.
   cannot tell those apart. The two heroes ask the line instead where it can
   answer: under `@supports (text-fit: shrink)` every value starts at the short
   band's size on one line and is shrunk to the row, so `.mid` and `.long` are
-  the fallback there and the caption wraps under a numeral that took the row. The Integer tab bands by magnitude, the
+  the fallback there. On `/p/:id` the title wraps under a numeral that took
+  the row; on `/n/`, `/a/` and `/c/` the numeral is alone in its column and
+  is fitted to what `Add another meaning` leaves — and below 1130 that pill is
+  its `+` alone, the words clipped as the header's are. The Integer tab bands by magnitude, the
   Abbreviation tab by first letter — `ABBR_BUCKETS` in `api.ts`: A to W, then
   X – Z together, then 0 – 9 last, the keys the API returns in `bucket` — and
   the Calendar tab by month, `MONTH_BUCKETS`, January to December. The other
@@ -1486,9 +1489,9 @@ one thing in this app somebody has a reason to quote at somebody else. Do not
 `/n/`, `/a/` and `/c/` are three sections over one column and the mode is what
 picks between them: it sends `section` to the API, which reads `/a/` up to case
 so that `/a/ufo` still lands on `UFO`, shows the entries' stored spelling in the
-hero rather than the link's, and chooses the noun the hero uses — `m.common.subject`
-takes the section now, so a Calendar band counts dates and the `/c/` hero says
-"this date". An entry has exactly one address — an abbreviation never answers
+hero rather than the link's. The hero says the value and its format and no
+sentence about either: how many entries explain it is the list underneath.
+`m.common.subject` takes the section, so a Calendar band counts dates. An entry has exactly one address — an abbreviation never answers
 at `/n/`, and neither does a date — and `section_where()` in `store.py` is the
 single condition that says so.
 
