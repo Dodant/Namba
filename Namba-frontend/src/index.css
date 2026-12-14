@@ -1392,6 +1392,20 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
    at that width, so the two share the line instead of the title being pushed
    under a number it is the caption for */
 .hero-said { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: min(200px, 100%); }
+/* Add another meaning is the header's pill over again: the sign stays and the
+   words are clipped, not removed, so the link keeps its name. Earlier than the
+   header's 900, because what it shares a row with is a numeral sized to that
+   row, and the words were what sent the pill to a line of its own. The auto
+   margin is for when it lands there anyway: flush right, where it sits beside
+   the caption, rather than alone under the numeral's first digit. */
+.hero > .btn { margin-left: auto; }
+@media (max-width: 1130px) {
+  .hero > .btn .lbl {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+  .hero > .btn { width: calc(1lh + 20px); height: calc(1lh + 20px); padding: 0; justify-content: center; }
+}
 /* Not scoped to the hero: /p/:id draws one in its meta row too, for the same
    job -- a small label naming what the thing below or beside it is filed as.
    Inside .meta the family and the colour are already right and only the size,

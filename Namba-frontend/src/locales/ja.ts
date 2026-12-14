@@ -70,7 +70,7 @@ export const JA: Messages = {
     category: 'カテゴリ', search: GLOBAL_TERMS.search,
     summary: (n: number, section: Section) =>
       `${({ number: 'この数字', abbr: 'この略語', calendar: 'この日付' })[section]}を説明する項目が${fmtCount(n, 'ja')}件あります。`,
-    addMeaning: '+ 別の意味を追加', emptyValue: (value: string) => `${value}の項目はまだありません。`,
+    addMeaning: '別の意味を追加', emptyValue: (value: string) => `${value}の項目はまだありません。`,
     giveMeaning: '意味を追加する。', emptyTag: (tag: string) => `${tag}タグの項目はまだありません。`,
     noMatches: (q: string) => `「${q}」に一致する項目はありません。別の言葉で検索するか、`,
     addNewEntry: '新しい項目を追加してください。',

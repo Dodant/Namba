@@ -102,7 +102,7 @@ export const EN = {
     summary: (n: number, section: Section) =>
       `${n === 1 ? 'One entry explains' : `${fmtCount(n, 'en')} entries explain`} this ${
         { number: 'number', abbr: 'abbreviation', calendar: 'date' }[section]}.`,
-    addMeaning: '+ Add another meaning',
+    addMeaning: 'Add another meaning',
     emptyValue: (value: string) => `Nothing filed under ${value} yet.`,
     giveMeaning: 'Give it a meaning.',
     emptyTag: (tag: string) => `Nothing tagged ${tag} yet.`,

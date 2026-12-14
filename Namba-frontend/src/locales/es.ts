@@ -77,7 +77,7 @@ export const ES: Messages = {
     summary: (n: number, section: Section) =>
       `${n === 1 ? 'Una entrada explica' : `${fmtCount(n, 'es')} entradas explican`} ${
         { number: 'este número', abbr: 'esta abreviatura', calendar: 'esta fecha' }[section]}.`,
-    addMeaning: '+ Añadir otro significado',
+    addMeaning: 'Añadir otro significado',
     emptyValue: (value: string) => `Aún no hay entradas para ${value}.`,
     giveMeaning: 'Añade un significado.', emptyTag: (tag: string) => `Aún no hay entradas con la etiqueta ${tag}.`,
     noMatches: (q: string) => `No hay resultados para «${q}». Prueba con otra palabra o`,

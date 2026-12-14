@@ -111,7 +111,10 @@ export default function Browse({ mode, lang }: { mode: Mode; lang: string }) {
               the entry it is offering to sit beside. */}
           {n > 0 && (
             <Link className="btn outline" to={addHref}>
-              {m.browse.addMeaning}
+              {/* the sign apart from the words, so a narrow hero can keep
+                  one and clip the other -- .lbl, as the header's pills do */}
+              <span aria-hidden="true">+</span>
+              <span className="lbl">{m.browse.addMeaning}</span>
             </Link>
           )}
         </div>
