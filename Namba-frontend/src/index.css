@@ -1442,6 +1442,19 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
    margin is for when it lands there anyway: flush right, where it sits beside
    the caption, rather than alone under the numeral's first digit. */
 .hero > .btn { margin-left: auto; }
+/* A line box is taller than its letters, and by a different amount in each
+   face -- so the air over a numeral and the centre of a pill were both set by
+   font metrics nobody chose. Trimmed to the capitals and the baseline, the
+   numeral's box is the digits and the pill's words sit in its middle. The
+   pill keeps the height its padding gave it, spelled out, because the padding
+   was measuring a line that is now shorter; and the label clips sideways
+   only, or its descenders go with the trim. */
+@supports (text-box: trim-both cap alphabetic) {
+  .hero .num { text-box: trim-both cap alphabetic; }
+  .hero > .btn { height: calc(1lh + 20px); padding-block: 0; }
+  .hero > .btn > span { text-box: trim-both cap alphabetic; }
+  .hero > .btn .lbl { overflow: clip visible; }
+}
 @media (max-width: 1130px) {
   .hero > .btn .lbl { width: 0; opacity: 0; }
   /* the header's circle, around a sign one character wide rather than an icon */
