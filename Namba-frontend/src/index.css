@@ -403,6 +403,18 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
    with them and the two move together -- and is a variable of its own
    because at (pointer: coarse) this one grows and .btn does not. */
 .acts { --ctl-font: var(--fs-ctl); }
+/* The group and the search box in it are the same flex items at every width;
+   only the box's cap differs -- its own 190 on a wide row, 460 once the pills
+   beside it have folded to icons. One number between two layouts is the one
+   thing a transition can run, so the box draws out as the words fold away
+   rather than arriving at its new width in a frame. The slack on a wide row
+   goes to the box's auto margin, which is what keeps the pills flush right.
+
+   340 is the group's floor: a 180px box beside three icon pills at a coarse
+   pointer, 339. On a line it shares with the wordmark the group is at least
+   its basis, so it is never two rows tall there, and .top can stay
+   bottom-aligned at every width -- the pills do not step up the page at 900. */
+.acts { --search-max: 190px; flex: 1 1 340px; min-width: 0; }
 /* the three that act. On a wide row this is a flex row inside a flex row at
    the same gap and changes nothing; on a phone it is what keeps them one
    group when the row above them wraps */
@@ -424,7 +436,10 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
   transition: color 0.12s ease, background-color 0.12s ease, border-color 0.12s ease,
               opacity 0.12s ease, padding 0.22s ease, gap 0.22s ease;
 }
-.search-wrap { position: relative; }
+.search-wrap {
+  position: relative; flex: 1 1 180px; min-width: 0; margin-left: auto;
+  max-width: var(--search-max); transition: max-width 0.22s ease;
+}
 /* 9px on the input, the same as .btn: both are mono at 12.5px, so equal
    padding is equal height and the pill sits level with the buttons beside it.
    The vertical padding belongs to the input, not to the pill: on the pill the
@@ -437,7 +452,7 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
 }
 .search .slash { font-family: var(--mono); font-size: 12px; color: var(--faint); }
 .search input {
-  width: 150px; border: 0; padding: 9px 0; background: none;
+  flex: 1; min-width: 0; border: 0; padding: 9px 0; background: none;
   font-family: var(--mono); font-size: var(--ctl-font);
 }
 /* the ring moves to the pill: the input has no border of its own to ring */
@@ -490,20 +505,7 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
    flush right, where they sit on a wide screen.
    1024 is above this, so a laptop and an iPad in landscape still get one row. */
 @media (max-width: 900px) {
-  /* The basis is the group's floor: a search box worth typing into beside
-     three icon pills. Under it the group drops below the wordmark whole,
-     rather than staying beside it and crushing the search to make room. */
-  .acts { flex: 1 1 320px; min-width: 0; }
-  /* flex-end is a baseline argument between a wordmark and a row of pills, and
-     there is no single row to have it in once the group is two rows tall: it
-     dropped the masthead down beside the actions with the search box above it,
-     so the first thing on the page was a form field. Top-aligned, the wordmark
-     is first again. */
-  .top { align-items: flex-start; }
-  /* margin-left, so once the 460 cap stops the box growing, the slack goes
-     to the wordmark's side and the pills stay flush right. */
-  .search-wrap { flex: 1 1 180px; min-width: 0; max-width: 460px; margin-left: auto; }
-  .search input { flex: 1; width: auto; min-width: 0; }
+  .search-wrap { max-width: 460px; }
   /* The label goes and the icon stays. With the words on, the three wanted a
      row of their own under the search -- a header three rows tall on a phone
      before the first number. Icon-only they fit beside the box. The name is
@@ -2178,7 +2180,7 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
    The page's own 24px floor is unchanged for a mouse. */
 @media (pointer: coarse) {
   .acts { --ctl-font: 16px; }
-  .search input { width: 172px; }
+  .acts { --search-max: 212px; }
   /* every select, not the ones a list happened to name: iOS zooms on a select
      the same way it zooms on a text field, and the two the footer draws are on
      every page in the wiki. An enumeration here had covered .field select
