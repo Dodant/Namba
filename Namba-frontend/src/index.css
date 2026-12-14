@@ -757,6 +757,17 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
 }
 .tabs.fmts::-webkit-scrollbar { display: none; }
 .tabs.fmts a { flex: none; margin-bottom: 0; }
+/* Where a box can scroll on one axis alone, the strip is drawn the way .tabs
+   is: a border, and the tab on it hanging a pixel over. The named feature is
+   the test because `overflow: auto clip` parses everywhere and means it only
+   here. */
+@supports named-feature(single-axis-scroll-container) {
+  .tabs.fmts {
+    overflow: auto clip; overflow-clip-margin: 1px;
+    border-bottom: 1px solid var(--line); box-shadow: none;
+  }
+  .tabs.fmts a { margin-bottom: -1px; }
+}
 /* Four tabs read numbers, one reads a day of the year and one reads letters
    -- UFO, CSI, NASA. Those distinctions matter, but an auto margin made
    Abbreviation look like an unrelated action at the far end of a wide row. A
