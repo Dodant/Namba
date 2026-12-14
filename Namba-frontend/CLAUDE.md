@@ -873,9 +873,17 @@ What actually changes shape, rather than size:
   beside the wordmark while there is room, under it below 560, never a row of
   their own under the search, which makes a phone's header three rows tall
   before the first number. In
-  the 900 band the search carries `margin-left: auto`, so once its 460px cap
+  The search carries `margin-left: auto` at every width, so once its cap
   bites the slack goes to the wordmark's side and the pills stay flush right.
-  `.acts` carries an explicit flex basis in both bands, so set `flex`, never
+  **That cap is the only thing about the group that changes at 900** — 190px
+  above it (`--search-max`, 212 at a coarse pointer), 460 below — because the
+  group and the box are the same flex items on both sides and a `max-width`
+  is something a transition can run: the box draws out while the pills fold.
+  `.top` is bottom-aligned on both sides as well, so the row does not step up
+  the page at the line; `.acts`'s 340px basis is what makes that safe, being
+  one more than a 180px box and three coarse icon pills need, so the group is
+  never two rows tall on a line it shares with the wordmark.
+  `.acts` carries an explicit flex basis in every band, so set `flex`, never
   `width` — an explicit basis beats `width` outright, and `width: 100%` on it
   did nothing at all.
 
