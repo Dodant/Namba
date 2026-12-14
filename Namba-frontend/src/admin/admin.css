@@ -210,6 +210,10 @@ a:hover { text-decoration: underline; }
 .tbl-wrap {
   border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--panel); overflow-x: auto;
+  /* clip, so this box scrolls sideways only and the sticky head below answers
+     to the page; where one axis cannot scroll alone it computes to hidden and
+     the head stays in the flow */
+  overflow-y: clip;
 }
 table { width: 100%; border-collapse: collapse; }
 thead th {
@@ -531,6 +535,10 @@ tbody tr.open:focus-visible {
    in the flow at the foot of every page that can open one. */
 .sheet[open] { display: flex; flex-direction: column; }
 .sheet::backdrop { background: rgba(10, 10, 12, 0.4); }
+/* a wheel over an open dialog must not move the page under it; the backdrop
+   is a scroll container only once it is told to be one */
+.ask, .sheet, .sheet-body, :is(.ask, .sheet)::backdrop { overscroll-behavior: contain; }
+:is(.ask, .sheet)::backdrop { overflow: hidden; }
 .sheet-top {
   display: flex; align-items: flex-start; gap: 10px;
   padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--sink);
