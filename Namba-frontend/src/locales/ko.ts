@@ -68,7 +68,7 @@ export const KO: Messages = {
     category: '카테고리', search: GLOBAL_TERMS.search,
     summary: (n: number, section: Section) =>
       `${({ number: '이 숫자를', abbr: '이 줄임말을', calendar: '이 날짜를' })[section]} 설명하는 엔트리가 ${fmtCount(n, 'ko')}개 있습니다.`,
-    addMeaning: '+ 다른 의미 추가', emptyValue: (value: string) => `${value}에 등록된 엔트리가 아직 없습니다.`,
+    addMeaning: '다른 의미 추가', emptyValue: (value: string) => `${value}에 등록된 엔트리가 아직 없습니다.`,
     giveMeaning: '의미 추가하기.', emptyTag: (tag: string) => `${tag} 태그가 붙은 엔트리가 아직 없습니다.`,
     noMatches: (q: string) => `“${q}” 검색 결과가 없습니다. 다른 단어로 검색하거나`,
     addNewEntry: '새 엔트리를 추가해 보세요.',

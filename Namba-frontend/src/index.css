@@ -305,7 +305,7 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
 .top {
   display: flex;
   align-items: flex-end;
-  gap: 12px 18px;
+  gap: 12px 28px;
   padding: clamp(18px, 3vw, 26px) 0 clamp(14px, 2vw, 18px);
   flex-wrap: wrap;
   border-bottom: 1px solid var(--ink);
@@ -403,11 +403,43 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
    with them and the two move together -- and is a variable of its own
    because at (pointer: coarse) this one grows and .btn does not. */
 .acts { --ctl-font: var(--fs-ctl); }
+/* The group and the search box in it are the same flex items at every width;
+   only the box's cap differs -- its own 190 on a wide row, 460 once the pills
+   beside it have folded to icons. One number between two layouts is the one
+   thing a transition can run, so the box draws out as the words fold away
+   rather than arriving at its new width in a frame. The slack on a wide row
+   goes to the box's auto margin, which is what keeps the pills flush right.
+
+   340 is the group's floor: a 180px box beside three icon pills at a coarse
+   pointer, 339. On a line it shares with the wordmark the group is at least
+   its basis, so it is never two rows tall there, and .top can stay
+   bottom-aligned at every width -- the pills do not step up the page at 900. */
+.acts { --search-max: 190px; flex: 1 1 340px; min-width: 0; }
 /* the three that act. On a wide row this is a flex row inside a flex row at
    the same gap and changes nothing; on a phone it is what keeps them one
    group when the row above them wraps */
 .acts-main { display: flex; gap: 8px; align-items: center; }
-.search-wrap { position: relative; }
+/* A pill that loses its words at a breakpoint folds them away rather than
+   swapping shape in one frame: the label's width runs to 0 and the pill's
+   padding to a circle's, so a window dragged across the line sees the words
+   draw in under the icon. The one place the no-size-change rule on hover does
+   not reach, because nothing here answers a pointer. interpolate-size is what
+   lets `auto` be one end of that run; without it the fold is the jump cut it
+   was. The words are folded and never removed -- no display: none, so the
+   link keeps its name. */
+.acts-main, .hero { interpolate-size: allow-keywords; }
+:is(.acts-main, .hero > .btn) .lbl {
+  overflow: hidden; white-space: nowrap;
+  transition: width 0.22s ease, opacity 0.16s ease;
+}
+:is(.acts-main, .hero) > .btn {
+  transition: color 0.12s ease, background-color 0.12s ease, border-color 0.12s ease,
+              opacity 0.12s ease, padding 0.22s ease, gap 0.22s ease;
+}
+.search-wrap {
+  position: relative; flex: 1 1 180px; min-width: 0; margin-left: auto;
+  max-width: var(--search-max); transition: max-width 0.22s ease;
+}
 /* 9px on the input, the same as .btn: both are mono at 12.5px, so equal
    padding is equal height and the pill sits level with the buttons beside it.
    The vertical padding belongs to the input, not to the pill: on the pill the
@@ -420,7 +452,7 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
 }
 .search .slash { font-family: var(--mono); font-size: 12px; color: var(--faint); }
 .search input {
-  width: 150px; border: 0; padding: 9px 0; background: none;
+  flex: 1; min-width: 0; border: 0; padding: 9px 0; background: none;
   font-family: var(--mono); font-size: var(--ctl-font);
 }
 /* the ring moves to the pill: the input has no border of its own to ring */
@@ -434,7 +466,12 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
   width: min(360px, calc(100vw - 32px)); padding: 5px;
   border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--panel); box-shadow: var(--shadow);
+  /* arrives as every floating layer does -- see .ix-pop. In only: React
+     takes the box out of the document when it closes, and there is nothing
+     left to fade. */
+  transition: opacity 0.14s ease, translate 0.14s ease;
 }
+@starting-style { .search-suggestions { opacity: 0; translate: 0 -4px; } }
 .search-suggestions a, .search-all {
   display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px;
   width: 100%; padding: 7px 8px; border: 0; border-radius: 5px;
@@ -473,40 +510,24 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
    flush right, where they sit on a wide screen.
    1024 is above this, so a laptop and an iPad in landscape still get one row. */
 @media (max-width: 900px) {
-  /* The basis is the group's floor: a search box worth typing into beside
-     three icon pills. Under it the group drops below the wordmark whole,
-     rather than staying beside it and crushing the search to make room. */
-  .acts { flex: 1 1 320px; min-width: 0; }
-  /* flex-end is a baseline argument between a wordmark and a row of pills, and
-     there is no single row to have it in once the group is two rows tall: it
-     dropped the masthead down beside the actions with the search box above it,
-     so the first thing on the page was a form field. Top-aligned, the wordmark
-     is first again. */
-  .top { align-items: flex-start; }
-  /* margin-left, so once the 460 cap stops the box growing, the slack goes
-     to the wordmark's side and the pills stay flush right. */
-  .search-wrap { flex: 1 1 180px; min-width: 0; max-width: 460px; margin-left: auto; }
-  .search input { flex: 1; width: auto; min-width: 0; }
+  .search-wrap { max-width: 460px; }
   /* The label goes and the icon stays. With the words on, the three wanted a
      row of their own under the search -- a header three rows tall on a phone
      before the first number. Icon-only they fit beside the box. The name is
      clipped, not removed: display: none would take it out of the link's
      accessible name along with the pixels. */
-  .acts-main .lbl {
-    position: absolute; width: 1px; height: 1px; overflow: hidden;
-    clip-path: inset(50%); white-space: nowrap;
-  }
+  .acts-main .lbl { width: 0; opacity: 0; }
   /* A circle the height of the search box: that height written out -- its
      9px of padding twice, its line, its border twice -- at the input's own
      font size, so the two stay equal at (pointer: coarse) too, where the
      input is 16px and the box grows with it. Written out rather than
      stretched: align-self: stretch fills .acts-main, which is centered in
-     the row and only as tall as its content. Without a size at all the
-     clipped label took the line box with it and the pill sat 34px in a 39px
-     row: a 14px icon has no line of its own. */
+     the row and only as tall as its content. The width is padding and not a
+     width, so it can be run to from the pill's: half of what the 14px icon
+     leaves of that height, less the border. */
   .acts-main .btn {
-    width: calc(1lh + 20px); height: calc(1lh + 20px); padding: 0;
-    justify-content: center; font-size: var(--ctl-font);
+    height: calc(1lh + 20px); padding: 0 calc(0.5lh + 2px); gap: 0;
+    font-size: var(--ctl-font);
   }
 }
 
@@ -543,7 +564,12 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
 .btn.outline:hover { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 
 /* --- filter rows -------------------------------------------------- */
-.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: clamp(16px, 3vw, 22px); }
+.chips {
+  display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: clamp(16px, 3vw, 22px);
+  /* the rows share the chips out rather than filling each and leaving one
+     over on the last; the line above is what a browser without it keeps */
+  flex-wrap: balance;
+}
 .chip {
   padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px;
   background: var(--panel); cursor: pointer;
@@ -703,7 +729,11 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
     display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
     padding: 10px; border: 1px solid var(--line); border-radius: var(--radius);
     background: var(--panel); box-shadow: var(--shadow);
+    transition: opacity 0.14s ease, translate 0.14s ease;
   }
+  /* in only: everything that places this box hangs off :popover-open, so a
+     fade out would be drawn wherever the UA puts a popover with none of it */
+  @starting-style { .ix-toc:popover-open { opacity: 0; translate: 0 6px; } }
   .ix-toc.words:popover-open { grid-template-columns: repeat(3, 1fr); }
   .ix-toc > a, .ix-toc > span { border-left: 0; padding: 4px 6px; border-radius: 6px; text-align: center; }
   .ix-toc.words > a, .ix-toc.words > span { text-align: left; }
@@ -757,6 +787,17 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
 }
 .tabs.fmts::-webkit-scrollbar { display: none; }
 .tabs.fmts a { flex: none; margin-bottom: 0; }
+/* Where a box can scroll on one axis alone, the strip is drawn the way .tabs
+   is: a border, and the tab on it hanging a pixel over. The named feature is
+   the test because `overflow: auto clip` parses everywhere and means it only
+   here. */
+@supports named-feature(single-axis-scroll-container) {
+  .tabs.fmts {
+    overflow: auto clip; overflow-clip-margin: 1px;
+    border-bottom: 1px solid var(--line); box-shadow: none;
+  }
+  .tabs.fmts a { margin-bottom: -1px; }
+}
 /* Four tabs read numbers, one reads a day of the year and one reads letters
    -- UFO, CSI, NASA. Those distinctions matter, but an auto margin made
    Abbreviation look like an unrelated action at the far end of a wide row. A
@@ -819,6 +860,17 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
 }
 /* any fold whose summary is an .ix-fold: the index's, and the comments' */
 details:not([open]) > .ix-fold::before { transform: rotate(-90deg); }
+/* A fold opens down its own height rather than cutting the page below it to
+   a new place. Not the index's: a band is hundreds of rows to lay out on
+   every frame, and its folds are measured the moment they open (`measure` in
+   Home.tsx), which mid-flight would be a measurement of a box still closed.
+   The clip has a margin so a focus ring on the last control is not shaved. */
+details:not(.ix-bands *, .chips-fold) { interpolate-size: allow-keywords; }
+details:not(.ix-bands *, .chips-fold)::details-content {
+  block-size: 0; overflow-y: clip; overflow-clip-margin: 4px;
+  transition: block-size 0.2s ease, content-visibility 0.2s allow-discrete;
+}
+details[open]:not(.ix-bands *, .chips-fold)::details-content { block-size: auto; }
 .ix-fold:hover, .ix-fold:hover::before { color: var(--ink); }
 /* Historical events and deaths, under the month's own list. Their summaries are the
    .ix-fold above -- the same disclosure a number past FOLD_OVER gets, and the
@@ -1031,6 +1083,17 @@ html:lang(zh-Hans) .ix.dated .yr { width: 15ch; }
     position-try-fallbacks: flip-block;
   }
 }
+/* A layer arrives and leaves rather than cutting in over the row: a fade and
+   4px of travel, both ways. `overlay` and `display` ride along discretely so
+   the box stays in the top layer and on screen until the fade out is done;
+   a browser that does not know `allow-discrete` drops the whole declaration
+   and gets the cut. */
+.ix-pop {
+  transition: opacity 0.14s ease, translate 0.14s ease,
+              overlay 0.14s allow-discrete, display 0.14s allow-discrete;
+}
+.ix-pop:not(:popover-open) { opacity: 0; translate: 0 -4px; }
+@starting-style { .ix-pop:popover-open { opacity: 0; translate: 0 -4px; } }
 /* the number itself, wherever it turns up in the title or blurb -- the one
    place the old terracotta still appears */
 .hit { color: var(--hit); font-weight: 600; }
@@ -1214,6 +1277,9 @@ html:lang(zh-Hans) .ix.dated .yr { width: 15ch; }
   max-height: calc(100dvh - 40px);
   overflow-y: auto; overscroll-behavior-y: contain;
 }
+/* A scroll port inside the page gets a bar in the page's own line colour and
+   half the width: the OS one is a grey gutter down a column of warm paper. */
+.side, .side .revs { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 /* Where the header is sticky the rail stops under it, not behind it: 104 is
    the header and its air, the figure scroll-padding-top uses beside .top. */
 @media (min-width: 901px) {
@@ -1377,10 +1443,41 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
    same size. The h1 on /n/ is the numeral and takes .hero .num over this on
    specificity -- all it keeps from here is the margin. */
 .hero h1, .hero-said p { margin: 0; font-size: clamp(22px, 3.4vw, 27px); font-weight: 400; line-height: 1.15; }
-/* 200px is a floor a 320px screen can still pay: the numeral beside it is 44px
-   at that width, so the two share the line instead of the title being pushed
-   under a number it is the caption for */
+/* the column a hero's kicker and its subject stand in. 200px is a floor a
+   320px screen can still pay with the pill beside it, so the two share the
+   line; on /n/, /a/ and /c/ the subject is the numeral, fitted to what the
+   column is given */
 .hero-said { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: min(200px, 100%); }
+/* Add another meaning is the header's pill over again: the sign stays and the
+   words are clipped, not removed, so the link keeps its name. Earlier than the
+   header's 900, because what it shares a row with is a numeral sized to that
+   row, and the words were what sent the pill to a line of its own. The auto
+   margin is for when it lands there anyway: flush right, where it sits beside
+   the caption, rather than alone under the numeral's first digit. */
+.hero > .btn { margin-left: auto; }
+/* A line box is taller than its letters, and by a different amount in each
+   face -- so the air over a numeral and the centre of a pill were both set by
+   font metrics nobody chose. Trimmed to the capitals and the baseline, the
+   numeral's box is the digits and the pill's words sit in its middle -- the
+   header's three pills the same, since they are the pills that carry their
+   words in a span to trim. The
+   pill keeps the height its padding gave it, spelled out, because the padding
+   was measuring a line that is now shorter; and the label clips sideways
+   only, or its descenders go with the trim. */
+@supports (text-box: trim-both cap alphabetic) {
+  .hero .num { text-box: trim-both cap alphabetic; }
+  /* the column's 4px was air on top of a line box's own; with that trimmed
+     away it is the whole gap, and a label that close reads as touching */
+  .hero-said:has(> .num) { gap: 10px; }
+  :is(.acts-main, .hero) > .btn { height: calc(1lh + 20px); padding-block: 0; }
+  :is(.acts-main, .hero) > .btn > span { text-box: trim-both cap alphabetic; }
+  :is(.acts-main, .hero > .btn) .lbl { overflow: clip visible; }
+}
+@media (max-width: 1130px) {
+  .hero > .btn .lbl { width: 0; opacity: 0; }
+  /* the header's circle, around a sign one character wide rather than an icon */
+  .hero > .btn { height: calc(1lh + 20px); padding: 0 calc((1lh + 18px - 1ch) / 2); gap: 0; }
+}
 /* Not scoped to the hero: /p/:id draws one in its meta row too, for the same
    job -- a small label naming what the thing below or beside it is filed as.
    Inside .meta the family and the colour are already right and only the size,
@@ -1407,6 +1504,21 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
 }
 .detail .hero .num.mid { font-size: clamp(30px, 6.5vw, 48px); }
 .detail .hero .num.long { font-size: clamp(22px, 4.5vw, 34px); letter-spacing: -0.03em; }
+/* Where the line can size its own type, the bands above are not asked: every
+   value starts at the short band's size and is shrunk to the row it is on,
+   so the size answers to the value's real width and not to which side of 4
+   and 7 characters it fell. One line always -- a value is 32 characters at
+   most, and at the 20% floor that still fits a 320px screen. On an entry's
+   page the title beside it takes the next line when the numeral has taken
+   this one; on a number's page the numeral has the column to itself. */
+@supports (text-fit: shrink) {
+  .hero .num:is(.mid, .long) { font-size: clamp(44px, 11vw, 104px); letter-spacing: -0.06em; }
+  .detail .hero .num:is(.mid, .long) { font-size: clamp(38px, 9vw, 64px); letter-spacing: -0.055em; }
+  .hero .num {
+    white-space: nowrap; overflow-wrap: normal; min-width: 0; max-width: 100%;
+    text-fit: shrink 20%;
+  }
+}
 .detail .hero h1 {
   font-size: clamp(23px, 3.6vw, 29px); line-height: 1.2; flex: 1;
   min-width: min(200px, 100%); text-wrap: balance;
@@ -1641,6 +1753,12 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
 .heat td > a.add:is(:hover, :focus-visible)::after { content: '+'; font-size: var(--fs-body); font-weight: 600; }
 .heat td > a:is(:hover, :focus-visible) { outline: 2px solid var(--ink); outline-offset: -2px; }
 .heat td.hot { color: var(--on-accent); }
+/* Where the browser can read the mix itself, the cell asks it: black or white,
+   whichever stands clearer of this cell's own background, so the turn is not
+   a figure measured against two palettes. .hot above is what the rest get. */
+@supports (color: contrast-color(red)) {
+  .heat :is(td, td.hot) { color: contrast-color(color-mix(in srgb, var(--accent) var(--heat), var(--panel))); }
+}
 .body .tabs a { color: var(--muted); text-decoration: none; } /* .body a would make them links in prose */
 .body .tabs a:is(:hover, .on) { color: var(--ink); }
 .heat td.none { background: var(--bg); } /* February 30: a day that is not one */
@@ -1901,7 +2019,14 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
     /* eighteen languages is a scroll, and on a phone in landscape 320px is
        most of the window -- dvh keeps the menu inside the visible part */
     max-height: min(320px, 60dvh);
+    /* arrives and leaves as .ix-pop does: same 140ms, same 4px */
+    opacity: 0; translate: 0 -4px;
+    transition: opacity 0.14s ease, translate 0.14s ease,
+                overlay 0.14s allow-discrete, display 0.14s allow-discrete;
+    scrollbar-width: thin; scrollbar-color: var(--line) transparent;
   }
+  .select select:open::picker(select) { opacity: 1; translate: 0 0; }
+  @starting-style { .select select:open::picker(select) { opacity: 0; translate: 0 -4px; } }
   .select option {
     display: flex; align-items: center; gap: 8px;
     padding: 7px 11px; border-radius: 6px; color: var(--ink-soft);
@@ -1941,6 +2066,11 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
 .field textarea {
   min-height: 104px; resize: vertical; font-size: var(--fs-body); line-height: 1.55;
   border-radius: 20px; padding: 12px 17px;
+  /* the box is as tall as what is written in it, so a long entry is read whole
+     rather than through a four-line window; past most of a screen it scrolls,
+     or Publish leaves the page. Where this is not understood the box keeps
+     its min-height and the grip. */
+  field-sizing: content; max-height: 60dvh;
 }
 .row { display: flex; gap: 14px; flex-wrap: wrap; }
 .row > * { flex: 1; }
@@ -2119,7 +2249,7 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
    The page's own 24px floor is unchanged for a mouse. */
 @media (pointer: coarse) {
   .acts { --ctl-font: 16px; }
-  .search input { width: 172px; }
+  .acts { --search-max: 212px; }
   /* every select, not the ones a list happened to name: iOS zooms on a select
      the same way it zooms on a text field, and the two the footer draws are on
      every page in the wiki. An enumeration here had covered .field select

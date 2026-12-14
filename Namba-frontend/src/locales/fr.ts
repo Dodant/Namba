@@ -79,7 +79,7 @@ export const FR: Messages = {
     summary: (n: number, section: Section) =>
       `${n === 1 ? 'Une entrée explique' : `${fmtCount(n, 'fr')} entrées expliquent`} ${
         { number: 'ce nombre', abbr: 'cette abréviation', calendar: 'cette date' }[section]}.`,
-    addMeaning: '+ Ajouter une autre signification',
+    addMeaning: 'Ajouter une autre signification',
     emptyValue: (value: string) => `Aucune entrée n’est encore associée à ${value}.`,
     giveMeaning: 'Ajoutez une signification.',
     emptyTag: (tag: string) => `Aucune entrée ne porte encore l’étiquette ${tag}.`,

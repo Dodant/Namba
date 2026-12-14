@@ -87,22 +87,17 @@ export default function Browse({ mode, lang }: { mode: Mode; lang: string }) {
               exactly what a crawler, an answer engine and a screen reader's
               heading list cannot follow.
               .hero .num beats .hero h1 on specificity, so it draws unchanged. */}
-          <h1 className={`num ${numSize(shownValue)}`}>{shownValue}</h1>
-          {/* stays even when empty: it is the flex spacer that holds the
-              middle. At zero there is nothing to describe and no format to
-              read it from, so the empty state below says the rest */}
+          {/* the format over the numeral and nothing beside it: the numeral
+              is the page, and how many entries explain it is the list under
+              it, already counted by being there. At zero there is no format
+              to read, so the empty state below says the rest. The column is
+              also what the pill shares the row with -- it gives, the numeral
+              in it is fitted to what is left, and the pill stays put. */}
           <div className="hero-said">
-            {posts.data?.length ? (
-              <>
-                <span className="kicker">{m.format[posts.data[0].format]}</span>
-                {/* a <p> now that the numeral above is the heading. The words
-                    are unchanged: "this number" was only vague while nothing
-                    on the page was marked up as being the number. */}
-                <p>
-                  {m.browse.summary(n, about.section)}
-                </p>
-              </>
-            ) : null}
+            {posts.data?.length
+              ? <span className="kicker">{m.format[posts.data[0].format]}</span>
+              : null}
+            <h1 className={`num ${numSize(shownValue)}`}>{shownValue}</h1>
           </div>
           {/* "another" needs a first one. With none, this said Add another
               meaning above an empty page that already said Give it a meaning
@@ -111,7 +106,10 @@ export default function Browse({ mode, lang }: { mode: Mode; lang: string }) {
               the entry it is offering to sit beside. */}
           {n > 0 && (
             <Link className="btn outline" to={addHref}>
-              {m.browse.addMeaning}
+              {/* the sign apart from the words, so a narrow hero can keep
+                  one and clip the other -- .lbl, as the header's pills do */}
+              <span aria-hidden="true">+</span>
+              <span className="lbl">{m.browse.addMeaning}</span>
             </Link>
           )}
         </div>

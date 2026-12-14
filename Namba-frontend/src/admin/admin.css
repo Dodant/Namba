@@ -198,7 +198,7 @@ a:hover { text-decoration: underline; }
   padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--panel); width: 100%;
 }
-.field textarea { min-height: 62px; resize: vertical; }
+.field textarea { min-height: 62px; resize: vertical; field-sizing: content; max-height: 50dvh; }
 .field input:focus, .field select:focus, .field textarea:focus {
   border-color: var(--accent); outline: none;
 }
@@ -539,12 +539,27 @@ tbody tr.open:focus-visible {
    is a scroll container only once it is told to be one */
 .ask, .sheet, .sheet-body, :is(.ask, .sheet)::backdrop { overscroll-behavior: contain; }
 :is(.ask, .sheet)::backdrop { overflow: hidden; }
+/* A dialog arrives rather than cutting in. In only: its words belong to the
+   state that opened it, which is gone the moment it closes, so a fade out
+   would be of a box emptying as it went. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.ask, .sheet)[open], :is(.ask, .sheet)[open]::backdrop {
+    transition: opacity 140ms ease, translate 140ms ease;
+  }
+  @starting-style {
+    .ask[open] { opacity: 0; translate: 0 6px; }
+    .sheet[open] { opacity: 0; translate: 12px 0; }
+    :is(.ask, .sheet)[open]::backdrop { opacity: 0; }
+  }
+}
 .sheet-top {
   display: flex; align-items: flex-start; gap: 10px;
   padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--sink);
 }
 .sheet-top h2 { margin: 0; flex: 1; font-size: 14px; font-weight: 600; }
 .sheet-body { flex: 1; overflow-y: auto; padding: 14px 16px 0; }
+/* the panel's inner scroll ports: a thin bar in the hairline colour */
+.src, .sheet-body { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 /* sticky rather than in the scroll: the two decisions must not scroll out of
    reach behind a dozen reports, which is exactly when they matter most */
 .sheet-acts {

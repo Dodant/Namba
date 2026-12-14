@@ -223,7 +223,11 @@ every link in the panel is wrong in one of them.
   and half of them wrong. Not `window.confirm` either — it blocks the event loop
   and cannot hold the note field these actions want. Its copy always says what
   will happen *and what survives it*, because on this wiki the second half is
-  the surprising one.
+  the surprising one. `closedby="any"` makes a press on the backdrop a Cancel:
+  it arrives as the `cancel` event Escape sends, so `onCancel` answers both.
+  The drawer does not take it — a stray press there would close a queue. Both
+  fade in and neither fades out, since a dialog's words belong to the state
+  that opened it and are gone the moment it closes.
 - **A diff line's sign is mapped to a class name, never interpolated.** `-` and
   `+` are not valid in one, and built by template the name is one the
   stylesheet can never match. `SIGN` in `Entry.tsx` is the mapping and
@@ -449,14 +453,40 @@ sanitiser config to get wrong.
 - Every control the reader types in or presses is a capsule —
   `border-radius: 999px` — buttons, chips, selects and inputs alike. The
   textarea is the one exception: at 104px tall a 999px radius is a half-circle
-  at each end and the text runs into it, so it takes 20px. Containers are not
+  at each end and the text runs into it, so it takes 20px. It is also as tall
+  as what is written in it (`field-sizing: content`), up to `60dvh`, so a long
+  entry is read whole and Publish stays on the page; a browser without the
+  property keeps the 104px box and its grip. Containers are not
   controls and keep `--radius`: panels, cards, the picker, images.
+- A row of chips is `flex-wrap: balance` after its `wrap`: the rows share the
+  chips out, where plain wrapping fills each and leaves one over on the last.
+  A scroll port inside the page — the rail, its revision list, a select's
+  picker — draws a thin bar in `--line`; the OS one is a grey gutter down a
+  column of warm paper.
 - The focus ring sets no `border-radius` of its own. An outline already
   follows the radius the element has, and a radius forced here squares off
   every capsule for as long as it holds the focus.
 - Hover is a 120ms colour transition and nothing else moves. No transform, no
   size change, so a pointer running down a list of rows leaves no trail. A
-  `prefers-reduced-motion` block cuts it.
+  `prefers-reduced-motion` block cuts it. The one size that does run is a
+  pill folding its words away at a breakpoint — the header's three at 900, the
+  hero's `Add another meaning` at 1130: the label's width goes to 0 and the
+  pill's padding to a circle's over 220ms, because nothing there answers a
+  pointer and a window dragged across the line otherwise sees two layouts cut
+  together. `interpolate-size: allow-keywords` on those two groups is what
+  lets `auto` be one end of it; a browser without it gets the cut.
+  **Two more things arrive rather than appear, and neither answers a pointer
+  passing over it either.** A "See more" popover fades over 140ms with 4px of
+  travel, in and out; the phone's band popover fades in only, because all of
+  its placement hangs off `:popover-open` and a fade out would be drawn with
+  none of it. The search suggestions and a select's picker take the same
+  140ms and 4px, so the floating layers are one motion as they are one
+  treatment; the suggestions fade in only, since React takes the box out of
+  the document when it closes. And a `<details>` opens down its own height over 200ms through
+  `::details-content` — every fold **except the index's**: a band is hundreds
+  of rows to lay out per frame, and its folds call `measure` the moment they
+  open, which mid-flight reads a box still closed. `details:not(.ix-bands *,
+  .chips-fold)` is that line; a fold added to the index belongs behind it.
 - **The wiki's words select and the app's words do not.** One `:is()` list
   near the top of `index.css` holds the app's: every control, every label
   naming a section or a field, and every sentence the page says about itself
@@ -536,7 +566,19 @@ sanitiser config to get wrong.
   column for every "7" — the class comes from `numSize()` in `format.ts`, shared
   with the feed rows, the cards and both heroes, because one font size either
   shouts at "7" or breaks on "1960년 4월 16일 오후 3시" and a viewport clamp
-  cannot tell those apart. The Integer tab bands by magnitude, the
+  cannot tell those apart. The two heroes ask the line instead where it can
+  answer: under `@supports (text-fit: shrink)` every value starts at the short
+  band's size on one line and is shrunk to the row, so `.mid` and `.long` are
+  the fallback there. On `/p/:id` the title wraps under a numeral that took
+  the row; on `/n/`, `/a/` and `/c/` the numeral is alone in its column and
+  is fitted to what `Add another meaning` leaves — and below 1130 that pill is
+  its `+` alone, the words clipped as the header's are. Under `@supports
+  (text-box: trim-both cap alphabetic)` the numeral's box is trimmed to its
+  digits and the pill's words to their capitals — the header's three pills
+  with it, being the other pills that carry their words in a span — so the air over one and the
+  centre of the other are not a font's line metrics; the pill's height is
+  spelled out there because its padding was measuring the untrimmed line, and
+  `.lbl` clips on the inline axis alone or the trim takes its descenders. The Integer tab bands by magnitude, the
   Abbreviation tab by first letter — `ABBR_BUCKETS` in `api.ts`: A to W, then
   X – Z together, then 0 – 9 last, the keys the API returns in `bucket` — and
   the Calendar tab by month, `MONTH_BUCKETS`, January to December. The other
@@ -854,16 +896,24 @@ scrolled to the tab you are on rather than left at its start.
 What actually changes shape, rather than size:
 
 - **The header.** One row above 900. Below it the three pills lose their
-  labels and keep their icons — `.lbl` is clipped to a pixel, not
+  labels and keep their icons — `.lbl` is folded to no width, not
   `display: none`, so each link keeps its accessible name — as circles the
   exact height of the search box, sized off `--ctl-font` so they grow with
   the box at a coarse pointer; and the search and the pills stay on one row:
   beside the wordmark while there is room, under it below 560, never a row of
   their own under the search, which makes a phone's header three rows tall
   before the first number. In
-  the 900 band the search carries `margin-left: auto`, so once its 460px cap
+  The search carries `margin-left: auto` at every width, so once its cap
   bites the slack goes to the wordmark's side and the pills stay flush right.
-  `.acts` carries an explicit flex basis in both bands, so set `flex`, never
+  **That cap is the only thing about the group that changes at 900** — 190px
+  above it (`--search-max`, 212 at a coarse pointer), 460 below — because the
+  group and the box are the same flex items on both sides and a `max-width`
+  is something a transition can run: the box draws out while the pills fold.
+  `.top` is bottom-aligned on both sides as well, so the row does not step up
+  the page at the line; `.acts`'s 340px basis is what makes that safe, being
+  one more than a 180px box and three coarse icon pills need, so the group is
+  never two rows tall on a line it shares with the wordmark.
+  `.acts` carries an explicit flex basis in every band, so set `flex`, never
   `width` — an explicit basis beats `width` outright, and `width: 100%` on it
   did nothing at all.
 
@@ -911,6 +961,13 @@ What actually changes shape, rather than size:
   format would need no re-measuring. `flex: none` on the children is not optional: a
   nowrap flex row shrinks them by default, which compresses the labels instead
   of overflowing them.
+
+  Where a box can scroll on one axis alone — `@supports
+  named-feature(single-axis-scroll-container)` — the strip is `overflow: auto
+  clip` and draws its rule as `.tabs` does, a border with the tab hanging a
+  pixel over it. Everywhere else `overflow-x: auto` makes the other axis a
+  scroller too, so the rule is an inset shadow and nothing hangs out to be
+  scrolled. Two drawings of one strip: change the rule in both.
 
   **The scroll is only half of it.** The tab you are on can start off the end
   of the strip, and five tabs with no underline on any of them is a page that
@@ -1476,9 +1533,9 @@ one thing in this app somebody has a reason to quote at somebody else. Do not
 `/n/`, `/a/` and `/c/` are three sections over one column and the mode is what
 picks between them: it sends `section` to the API, which reads `/a/` up to case
 so that `/a/ufo` still lands on `UFO`, shows the entries' stored spelling in the
-hero rather than the link's, and chooses the noun the hero uses — `m.common.subject`
-takes the section now, so a Calendar band counts dates and the `/c/` hero says
-"this date". An entry has exactly one address — an abbreviation never answers
+hero rather than the link's. The hero says the value and its format and no
+sentence about either: how many entries explain it is the list underneath.
+`m.common.subject` takes the section, so a Calendar band counts dates. An entry has exactly one address — an abbreviation never answers
 at `/n/`, and neither does a date — and `section_where()` in `store.py` is the
 single condition that says so.
 

@@ -70,7 +70,7 @@ export const ZH_HANS: Messages = {
     category: '分类', search: GLOBAL_TERMS.search,
     summary: (n: number, section: Section) =>
       `共有${fmtCount(n, 'zh-Hans')}个条目解释${({ number: '这个数字', abbr: '这个缩写', calendar: '这个日期' })[section]}。`,
-    addMeaning: '+ 添加另一种含义', emptyValue: (value: string) => `${value}下还没有条目。`,
+    addMeaning: '添加另一种含义', emptyValue: (value: string) => `${value}下还没有条目。`,
     giveMeaning: '添加一种含义。', emptyTag: (tag: string) => `还没有带有${tag}标签的条目。`,
     noMatches: (q: string) => `没有与“${q}”匹配的结果。请尝试其他关键词，或`,
     addNewEntry: '添加一个新条目。',
