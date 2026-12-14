@@ -1451,6 +1451,9 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
    only, or its descenders go with the trim. */
 @supports (text-box: trim-both cap alphabetic) {
   .hero .num { text-box: trim-both cap alphabetic; }
+  /* the column's 4px was air on top of a line box's own; with that trimmed
+     away it is the whole gap, and a label that close reads as touching */
+  .hero-said:has(> .num) { gap: 10px; }
   .hero > .btn { height: calc(1lh + 20px); padding-block: 0; }
   .hero > .btn > span { text-box: trim-both cap alphabetic; }
   .hero > .btn .lbl { overflow: clip visible; }
