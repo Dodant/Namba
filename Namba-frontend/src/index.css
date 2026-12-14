@@ -407,6 +407,23 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
    the same gap and changes nothing; on a phone it is what keeps them one
    group when the row above them wraps */
 .acts-main { display: flex; gap: 8px; align-items: center; }
+/* A pill that loses its words at a breakpoint folds them away rather than
+   swapping shape in one frame: the label's width runs to 0 and the pill's
+   padding to a circle's, so a window dragged across the line sees the words
+   draw in under the icon. The one place the no-size-change rule on hover does
+   not reach, because nothing here answers a pointer. interpolate-size is what
+   lets `auto` be one end of that run; without it the fold is the jump cut it
+   was. The words are folded and never removed -- no display: none, so the
+   link keeps its name. */
+.acts-main, .hero { interpolate-size: allow-keywords; }
+:is(.acts-main, .hero > .btn) .lbl {
+  overflow: hidden; white-space: nowrap;
+  transition: width 0.22s ease, opacity 0.16s ease;
+}
+:is(.acts-main, .hero) > .btn {
+  transition: color 0.12s ease, background-color 0.12s ease, border-color 0.12s ease,
+              opacity 0.12s ease, padding 0.22s ease, gap 0.22s ease;
+}
 .search-wrap { position: relative; }
 /* 9px on the input, the same as .btn: both are mono at 12.5px, so equal
    padding is equal height and the pill sits level with the buttons beside it.
@@ -492,21 +509,18 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
      before the first number. Icon-only they fit beside the box. The name is
      clipped, not removed: display: none would take it out of the link's
      accessible name along with the pixels. */
-  .acts-main .lbl {
-    position: absolute; width: 1px; height: 1px; overflow: hidden;
-    clip-path: inset(50%); white-space: nowrap;
-  }
+  .acts-main .lbl { width: 0; opacity: 0; }
   /* A circle the height of the search box: that height written out -- its
      9px of padding twice, its line, its border twice -- at the input's own
      font size, so the two stay equal at (pointer: coarse) too, where the
      input is 16px and the box grows with it. Written out rather than
      stretched: align-self: stretch fills .acts-main, which is centered in
-     the row and only as tall as its content. Without a size at all the
-     clipped label took the line box with it and the pill sat 34px in a 39px
-     row: a 14px icon has no line of its own. */
+     the row and only as tall as its content. The width is padding and not a
+     width, so it can be run to from the pill's: half of what the 14px icon
+     leaves of that height, less the border. */
   .acts-main .btn {
-    width: calc(1lh + 20px); height: calc(1lh + 20px); padding: 0;
-    justify-content: center; font-size: var(--ctl-font);
+    height: calc(1lh + 20px); padding: 0 calc(0.5lh + 2px); gap: 0;
+    font-size: var(--ctl-font);
   }
 }
 
@@ -1401,11 +1415,9 @@ a.quiet { color: var(--accent); text-decoration: underline; text-underline-offse
    the caption, rather than alone under the numeral's first digit. */
 .hero > .btn { margin-left: auto; }
 @media (max-width: 1130px) {
-  .hero > .btn .lbl {
-    position: absolute; width: 1px; height: 1px; overflow: hidden;
-    clip-path: inset(50%); white-space: nowrap;
-  }
-  .hero > .btn { width: calc(1lh + 20px); height: calc(1lh + 20px); padding: 0; justify-content: center; }
+  .hero > .btn .lbl { width: 0; opacity: 0; }
+  /* the header's circle, around a sign one character wide rather than an icon */
+  .hero > .btn { height: calc(1lh + 20px); padding: 0 calc((1lh + 18px - 1ch) / 2); gap: 0; }
 }
 /* Not scoped to the hero: /p/:id draws one in its meta row too, for the same
    job -- a small label naming what the thing below or beside it is filed as.
