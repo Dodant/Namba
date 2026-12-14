@@ -539,6 +539,19 @@ tbody tr.open:focus-visible {
    is a scroll container only once it is told to be one */
 .ask, .sheet, .sheet-body, :is(.ask, .sheet)::backdrop { overscroll-behavior: contain; }
 :is(.ask, .sheet)::backdrop { overflow: hidden; }
+/* A dialog arrives rather than cutting in. In only: its words belong to the
+   state that opened it, which is gone the moment it closes, so a fade out
+   would be of a box emptying as it went. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.ask, .sheet)[open], :is(.ask, .sheet)[open]::backdrop {
+    transition: opacity 140ms ease, translate 140ms ease;
+  }
+  @starting-style {
+    .ask[open] { opacity: 0; translate: 0 6px; }
+    .sheet[open] { opacity: 0; translate: 12px 0; }
+    :is(.ask, .sheet)[open]::backdrop { opacity: 0; }
+  }
+}
 .sheet-top {
   display: flex; align-items: flex-start; gap: 10px;
   padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--sink);

@@ -719,7 +719,11 @@ input:focus, textarea:focus { -webkit-user-select: text; user-select: text; }
     display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
     padding: 10px; border: 1px solid var(--line); border-radius: var(--radius);
     background: var(--panel); box-shadow: var(--shadow);
+    transition: opacity 0.14s ease, translate 0.14s ease;
   }
+  /* in only: everything that places this box hangs off :popover-open, so a
+     fade out would be drawn wherever the UA puts a popover with none of it */
+  @starting-style { .ix-toc:popover-open { opacity: 0; translate: 0 6px; } }
   .ix-toc.words:popover-open { grid-template-columns: repeat(3, 1fr); }
   .ix-toc > a, .ix-toc > span { border-left: 0; padding: 4px 6px; border-radius: 6px; text-align: center; }
   .ix-toc.words > a, .ix-toc.words > span { text-align: left; }
@@ -1058,6 +1062,17 @@ html:lang(zh-Hans) .ix.dated .yr { width: 15ch; }
     position-try-fallbacks: flip-block;
   }
 }
+/* A layer arrives and leaves rather than cutting in over the row: a fade and
+   4px of travel, both ways. `overlay` and `display` ride along discretely so
+   the box stays in the top layer and on screen until the fade out is done;
+   a browser that does not know `allow-discrete` drops the whole declaration
+   and gets the cut. */
+.ix-pop {
+  transition: opacity 0.14s ease, translate 0.14s ease,
+              overlay 0.14s allow-discrete, display 0.14s allow-discrete;
+}
+.ix-pop:not(:popover-open) { opacity: 0; translate: 0 -4px; }
+@starting-style { .ix-pop:popover-open { opacity: 0; translate: 0 -4px; } }
 /* the number itself, wherever it turns up in the title or blurb -- the one
    place the old terracotta still appears */
 .hit { color: var(--hit); font-weight: 600; }
