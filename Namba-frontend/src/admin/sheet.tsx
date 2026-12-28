@@ -153,21 +153,21 @@ function Said(
   )
 }
 
-/** What was said beside an entry or a link, each with the button that takes it
-    off the wiki and puts it back.
+/** The question before a remark is hidden or put back. `ask` is the remark, and
+    null is closed.
 
     The refusal is drawn in the dialog: the page behind a modal is inert. */
-export function Remarks(
-  { rows, origin, onDone }: { rows: Remark[]; origin?: boolean; onDone: () => void },
+export function RemarkDialog(
+  { ask, origin, onClose, onDone }:
+  { ask: Remark | null; origin?: boolean; onClose: () => void; onDone: () => void },
 ) {
-  const [ask, setAsk] = useState<Remark | null>(null)
   const [note, setNote] = useState('')
   const [err, setErr] = useState('')
   const [busy, run] = useAction(setErr)
   const hiding = ask?.status === 'ACTIVE'
 
   function close() {
-    setAsk(null)
+    onClose()
     setNote('')
     setErr('')
   }
@@ -182,6 +182,39 @@ export function Remarks(
   }
 
   return (
+    <Confirm
+      open={!!ask}
+      title={hiding ? 'Hide this comment?' : 'Put this comment back?'}
+      verb={hiding ? 'Hide it' : 'Put it back'}
+      danger={hiding}
+      busy={busy}
+      onCancel={close}
+      onOk={move}
+    >
+      {err && <p className="err" role="alert">{err}</p>}
+      <p className="quoted"><b>{ask?.author}</b> — {ask?.body}</p>
+      <p>
+        {hiding
+          ? 'It leaves the page and nothing else does. It stays here, and this same button puts it back.'
+          : 'It returns to its place in the comments, as it was.'}
+      </p>
+      <NoteField
+        label="Why (kept in the log)"
+        value={note}
+        onChange={setNote}
+        placeholder="Optional, and read by the next operator"
+      />
+    </Confirm>
+  )
+}
+
+/** What was said beside one entry or link, each with the button that takes it
+    off the wiki and puts it back. */
+export function Remarks(
+  { rows, origin, onDone }: { rows: Remark[]; origin?: boolean; onDone: () => void },
+) {
+  const [ask, setAsk] = useState<Remark | null>(null)
+  return (
     <>
       {rows.map((c) => (
         <div className="note" key={c.id}>
@@ -193,29 +226,7 @@ export function Remarks(
           </button>
         </div>
       ))}
-      <Confirm
-        open={!!ask}
-        title={hiding ? 'Hide this comment?' : 'Put this comment back?'}
-        verb={hiding ? 'Hide it' : 'Put it back'}
-        danger={hiding}
-        busy={busy}
-        onCancel={close}
-        onOk={move}
-      >
-        {err && <p className="err" role="alert">{err}</p>}
-        <p className="quoted"><b>{ask?.author}</b> — {ask?.body}</p>
-        <p>
-          {hiding
-            ? 'It leaves the page and nothing else does. It stays here, and this same button puts it back.'
-            : 'It returns to its place in the comments, as it was.'}
-        </p>
-        <NoteField
-          label="Why (kept in the log)"
-          value={note}
-          onChange={setNote}
-          placeholder="Optional, and read by the next operator"
-        />
-      </Confirm>
+      <RemarkDialog ask={ask} origin={origin} onClose={() => setAsk(null)} onDone={onDone} />
     </>
   )
 }

@@ -42,7 +42,7 @@ const PULSE: { key: keyof Stats; label: string; to?: string }[] = [
   { key: 'edited_today', label: 'Rewritten today', to: '/content?sort=updated' },
   { key: 'entries', label: 'Entries', to: '/content' },
   { key: 'numbers', label: 'Numbers', to: '/content?sort=number' },
-  { key: 'comments', label: 'Comments' },
+  { key: 'comments', label: 'Comments', to: '/comments?status=ACTIVE' },
 ]
 
 const FEED = ['Everything', 'Visitors', 'Operators']

@@ -365,6 +365,7 @@ table.
 | Dashboard | where the wiki is, what happened today, what is waiting |
 | All content | entries across all statuses, cumulative views and the Most viewed sort |
 | Origins | origin links and their moderation queue |
+| Comments | every comment, on entries and origin links alike, newest first, each with its own hide |
 | One entry | the body as source, every revision, a diff between any two, hide / remove / revert, and each comment with its own hide |
 | Recent changes | public contributions recorded in the event log |
 | Delete requests | the queue; approve or reject, with the reason kept |

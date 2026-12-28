@@ -249,6 +249,8 @@ td.acts .btn + .btn { margin-left: 5px; }
 /* a title can be any length a stranger types, and one long one must not push
    the columns after it off the table */
 td.wide { max-width: 30ch; }
+/* a comment is read whole here, so it wraps; one long word must not widen the table */
+td.remark { min-width: 28ch; max-width: 60ch; overflow-wrap: anywhere; }
 /* Direct children only. Without the `>` this reached the `<span class="num">`
    *inside* a title link and made it a block of its own, so every row carrying
    a number and a title was two lines tall -- which is the log, the report

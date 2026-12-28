@@ -3917,6 +3917,51 @@ def test_an_operator_hides_a_comment():
     assert row["comments"] == 3, row
 
 
+def test_every_comment_is_in_one_list():
+    """Remarks from both tables, newest first, each saying what it is beside."""
+    c, ops = TestClient(main.app), _operator(TestClient(main.app))
+    pid = c.post("/api/posts", json={"value": "453", "title": "Two past"}).json()["id"]
+    oid = c.post("/api/origins", json={"name": "ec-name", "origin": "ec-origin",
+                                       "body": "a story", "author": "ada"}).json()["id"]
+    ids = {}
+    for kind, parent in (("posts", pid), ("origins", oid)):
+        for body in ("zq first", "zq 100%"):
+            ids[kind, body] = c.post(f"/api/{kind}/{parent}/comments",
+                                     json={"body": body, "author": "zed"}).json()[0]["id"]
+    con = db.connect()
+    with con:  # one second for all four otherwise; the link's come out newest
+        con.execute("UPDATE comments SET created_at = '2020-01-01T00:00:00Z' WHERE post_id = ?", (pid,))
+        con.execute("UPDATE origin_comments SET created_at = '2020-01-02T00:00:00Z' WHERE origin_id = ?", (oid,))
+    con.close()
+
+    def listed(**p):
+        got = ops.get("/api/admin/comments", params=p)
+        assert got.status_code == 200, got.text
+        return got.json()
+
+    assert c.get("/api/admin/comments").status_code == 401
+    assert ops.get("/api/admin/comments", params={"status": "DELETED"}).status_code == 422
+    got = listed(q="zq")
+    assert got["total"] == 4, got
+    assert [(r["kind"], r["body"]) for r in got["rows"]] == [
+        ("origin", "zq 100%"), ("origin", "zq first"),
+        ("post", "zq 100%"), ("post", "zq first")], got
+    link, entry = got["rows"][0], got["rows"][2]
+    assert (link["parent_id"], link["name"], link["origin"]) == (oid, "ec-name", "ec-origin"), link
+    assert (entry["parent_id"], entry["value"], entry["title"]) == (pid, "453", "Two past"), entry
+    assert listed(q="zed")["total"] == 4, "a nickname is searched too"
+    assert listed(q="100%")["total"] == 2, "% is a character, not a wildcard"
+    assert [r["body"] for r in listed(q="zq", limit=1, offset=3)["rows"]] == ["zq first"]
+
+    ops.post(f"/api/admin/comments/{ids['posts', 'zq first']}/status", json={"status": "HIDDEN"})
+    assert [(r["kind"], r["body"]) for r in listed(q="zq", status="HIDDEN")["rows"]] == [
+        ("post", "zq first")]
+    assert listed(q="zq", status="ACTIVE")["total"] == 3
+    ops.post(f"/api/admin/posts/{pid}/status", json={"status": "HIDDEN"})
+    assert [r["parent_status"] for r in listed(q="zq")["rows"]] == [
+        "ACTIVE", "ACTIVE", "HIDDEN", "HIDDEN"]
+
+
 def test_purge_takes_the_words_that_asked_for_it():
     """A removal request restates what it wants removed -- the number, the
     address, the name -- so `purge` blanks the two free-text columns and keeps

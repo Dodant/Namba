@@ -5,6 +5,7 @@ const paths = {
   abuse: 'M12 2l9 4v6q-1 6-9 10-8-4-9-10V6zM12 7v5m0 4v.2',
   content: 'M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h6',
   origins: 'M12 21V11M12 14Q3 14 3 5q9 0 9 9ZM12 11q0-8 9-8 0 8-9 8Z',
+  comments: 'M4 4h16v12H11l-5 5v-5H4zM8 9h8M8 12h5',
   changes: 'M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l4 2',
   blocks: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M5 5l14 14',
   audit: 'M9 5H5v16h14V5h-4M9 3h6v4H9zM9 14l2 2 5-5',

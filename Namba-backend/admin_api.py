@@ -862,6 +862,44 @@ def set_post_status(
 
 
 # --- comments -----------------------------------------------------------
+@router.get("/comments")
+def list_all_comments(
+    q: Optional[str] = None,
+    status: str = "ALL",
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    _=Depends(auth.require_admin),
+    con=Depends(db.get_db),
+):
+    """Every remark on the wiki, newest first, hidden ones included.
+
+    Both tables in one list, each row with what it was said beside. `kind` says
+    which table an id is from, since the two number their rows apart.
+    """
+    where, args = [], []
+    q = db.nfc(q)
+    if status != "ALL":
+        if status not in ("ACTIVE", "HIDDEN"):
+            raise HTTPException(422, "status must be ALL, ACTIVE or HIDDEN")
+        where.append("status = ?")
+        args.append(status)
+    if q:
+        where.append(f"(body LIKE ? ESCAPE '{db.LIKE_ESC}' OR author LIKE ? ESCAPE '{db.LIKE_ESC}')")
+        args += [db.like(q)] * 2
+    sql = f"""SELECT * FROM (
+                SELECT 'post' AS kind, c.id, c.post_id AS parent_id, c.author, c.body,
+                       c.created_at, c.status, p.value, p.title, NULL AS name, NULL AS origin,
+                       p.status AS parent_status
+                FROM comments c JOIN posts p ON p.id = c.post_id
+                UNION ALL
+                SELECT 'origin', c.id, c.origin_id, c.author, c.body,
+                       c.created_at, c.status, NULL, NULL, o.name, o.origin, o.status
+                FROM origin_comments c JOIN origins o ON o.id = c.origin_id)
+              {"WHERE " + " AND ".join(where) if where else ""}
+              ORDER BY created_at DESC, kind, id DESC"""
+    return _page(con, sql, tuple(args), limit, offset)
+
+
 class CommentStatusIn(Text):
     status: Literal["ACTIVE", "HIDDEN"]
     note: str = Field(default="", max_length=1000)

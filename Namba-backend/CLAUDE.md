@@ -910,7 +910,8 @@ there. The operator's half has a login, and the notes above are the whole of it.
   stranger's button over everyone's words, and a comment has no revision to fall
   back to. Moderation is `status` on the row, set by
   `POST /api/admin/comments/{id}/status` or `/origin-comments/{id}/status`, each
-  its own undo. Every public read of either table carries `LIVE`. The
+  its own undo. `GET /api/admin/comments` lists both tables together, newest
+  first, and `kind` says which one an id is from. Every public read of either table carries `LIVE`. The
   `COMMENT_HIDE` event is about the entry or link, with the comment's id in
   `meta` and never its words (ADR-0036).
 - Write rate limit is a per-process in-memory dict, 20 a minute per IP *hash*.

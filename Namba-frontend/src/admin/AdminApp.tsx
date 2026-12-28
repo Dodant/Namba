@@ -12,6 +12,7 @@ import Reports from './pages/Reports'
 import Abuse from './pages/Abuse'
 import Blocks from './pages/Blocks'
 import Origins from './pages/Origins'
+import Comments from './pages/Comments'
 import Log from './pages/Log'
 import Plugin from './pages/Plugin'
 import Operators from './pages/Operators'
@@ -43,6 +44,7 @@ const NAV: Item[] = [
   { to: '/abuse', icon: 'abuse', label: 'Spam & abuse', group: 'Moderation' },
   { to: '/content', icon: 'content', label: 'All content', group: 'Content' },
   { to: '/origins', icon: 'origins', label: 'Origins', group: 'Content', tally: 'origin_flags_open' },
+  { to: '/comments', icon: 'comments', label: 'Comments', group: 'Content' },
   { to: '/changes', icon: 'changes', label: 'Recent changes', group: 'Content' },
   { to: '/blocks', icon: 'blocks', label: 'Blocked clients', group: 'Security', tally: 'blocked' },
   { to: '/audit', icon: 'audit', label: 'Audit log', group: 'Security' },
@@ -238,6 +240,7 @@ export default function AdminApp() {
             <Route path="/changes" element={<Log kind="anon" />} />
             <Route path="/abuse" element={<Abuse />} />
             <Route path="/origins" element={<Origins onChange={refresh} />} />
+            <Route path="/comments" element={<Comments onChange={refresh} />} />
             <Route path="/blocks" element={<Blocks />} />
             <Route path="/audit" element={<Log kind="admin" />} />
             <Route path="/plugin" element={<Plugin />} />

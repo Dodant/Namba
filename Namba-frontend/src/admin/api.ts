@@ -146,6 +146,13 @@ export type Comment = {
 /** A comment as an operator reads it: hidden ones come too, and say so. */
 export type Remark = Comment & { status: 'ACTIVE' | 'HIDDEN' }
 
+/** A remark in the list of all of them, with what it was said beside: an
+    entry's `value` and `title`, or a link's `name` and `origin`. */
+export type RemarkRow = Remark & { parent_id: number; parent_status: PostStatus } & (
+  | { kind: 'post'; value: string; title: string }
+  | { kind: 'origin'; name: string; origin: string }
+)
+
 /** The entry as only an operator sees it: whatever its status, with everything
     hanging off it. The one read in the codebase that passes hidden=True. */
 export type FullPost = Post & {
@@ -417,6 +424,8 @@ export const adm = {
     req<{ id: number; name: string; origin: string }>(
       `/api/admin/origins/${id}/names`, json('POST', { name, origin, note }),
     ),
+
+  comments: (p: Params = {}) => req<Page<RemarkRow>>(`/api/admin/comments${qs(p)}`),
 
   originComments: (id: number) => req<Remark[]>(`/api/admin/origins/${id}/comments`),
 
