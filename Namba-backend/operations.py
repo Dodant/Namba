@@ -71,7 +71,7 @@ def _summary(rows):
             "p95": times[ceil(n * .95) - 1] if n else None}
 
 
-def snapshot(view="requests", q="", exact=False, status="", cache=None, offset=0, until=0):
+def snapshot(view="requests", q="", exact=False, status="", offset=0, until=0):
     with _lock:
         _database()
     with closing(sqlite3.connect(_HISTORY)) as con:
@@ -81,13 +81,11 @@ def snapshot(view="requests", q="", exact=False, status="", cache=None, offset=0
         until = min(until or latest, latest)
         clauses = ["at >= ?", "id <= ?"]
         values = [_cutoff(), until]
-        if view == "security":
-            clauses.append("status IN (403,429)")
-        elif view == "errors":
+        if view == "errors":
             clauses.append("status >= 400")
         where = " AND ".join(clauses)
-        codes = [403, 429] if view == "security" else [
-            r[0] for r in con.execute(f"SELECT DISTINCT status FROM requests WHERE {where} ORDER BY status", values)]
+        codes = [r[0] for r in con.execute(
+            f"SELECT DISTINCT status FROM requests WHERE {where} ORDER BY status", values)]
         if q:
             clauses.append("method || ' ' || route = ?" if exact else
                            "instr(lower(method || ' ' || route), lower(?)) > 0")
@@ -95,23 +93,17 @@ def snapshot(view="requests", q="", exact=False, status="", cache=None, offset=0
         if status:
             clauses.append("CAST(status AS TEXT) LIKE ?")
             values.append(status + "%")
-        if cache is not None:
-            clauses.append("cache = ?")
-            values.append(cache)
         where = " AND ".join(clauses)
         order = "ms DESC, id DESC" if view == "slow" else "id DESC"
         rows = con.execute(f"SELECT * FROM requests WHERE {where} ORDER BY {order}", values).fetchall()
 
     groups = []
-    if view in ("overview", "performance", "status", "cache"):
+    if view == "overview":
         grouped = defaultdict(list)
         for r in rows:
-            key = str(r["status"]) if view == "status" else r["method"] + " " + r["route"]
-            grouped[key, r["cache"] if view == "cache" else None].append(r)
-        for (key, policy), members in grouped.items():
-            groups.append({"label": key, "cache": policy, **_summary(members)})
-        sort = {"performance": "p95", "cache": "bytes"}.get(view, "count")
-        groups.sort(key=lambda g: g[sort], reverse=True)
+            grouped[r["method"] + " " + r["route"]].append(r)
+        groups = [{"label": key, **_summary(members)} for key, members in grouped.items()]
+        groups.sort(key=lambda g: g["count"], reverse=True)
     offset = offset if offset < len(rows) else 0
     return {"capacity": _LIMIT, "days": _DAYS, "codes": codes, "until": until, "offset": offset,
             "total": _summary(rows), "groups": groups,
@@ -179,29 +171,20 @@ _github_lock = Lock()
 _cache = {}
 
 
-def github_history(deployments=False):
-    """Cache both feeds for three minutes to share the anonymous GitHub quota."""
+def deployments():
+    """Cached for three minutes to stay inside the anonymous GitHub quota."""
     import httpx
 
-    if deployments:
-        path = "deployments"
-        params = {"environment": "production"}
-        fields = ("id", "sha", "ref", "created_at", "environment")
-    else:
-        path = "actions/workflows/deploy.yml/runs"
-        params = {}
-        fields = ("id", "run_number", "head_sha", "head_branch", "event",
-                  "created_at", "status", "conclusion")
+    path = "deployments"
+    fields = ("id", "sha", "ref", "created_at", "environment")
     with _github_lock:
         expires, rows = _cache.get(path, (0, None))
         if time.monotonic() >= expires:
             try:
                 response = httpx.get("https://api.github.com/repos/Dodant/Namba/" + path,
-                                     params={**params, "per_page": 30}, timeout=5)
+                                     params={"environment": "production", "per_page": 30}, timeout=5)
                 response.raise_for_status()
-                data = response.json()
-                items = data if deployments else data["workflow_runs"]
-                rows = [{k: item[k] for k in fields} for item in items]
+                rows = [{k: item[k] for k in fields} for item in response.json()]
             except (httpx.HTTPError, ValueError, KeyError, TypeError):
                 rows = None
             _cache[path] = (time.monotonic() + 180, rows)
@@ -213,8 +196,7 @@ def deployment_status(deployment_id):
     import httpx
     import re
 
-    deployments = github_history(True)
-    row = next((d for d in deployments or [] if d["id"] == deployment_id), None)
+    row = next((d for d in deployments() or [] if d["id"] == deployment_id), None)
     if not row:
         return None
     path = f"deployments/{deployment_id}/statuses"

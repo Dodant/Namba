@@ -1541,7 +1541,7 @@ def test_reports():
     assert row["first_at"] <= row["last_at"]
     assert "sneak" not in str(row), "a report carried a byline"
 
-    detail = ops.get(f"/api/admin/reports/{pid}/detail").json()
+    detail = ops.get(f"/api/admin/posts/{pid}").json()["reports"]
     assert len(detail) == 3 and all(len(d["ip_hash"]) == 64 for d in detail)
     assert len({d["ip_hash"] for d in detail}) >= 1
 
@@ -2084,7 +2084,7 @@ def test_admin_content_and_dashboard():
     for path in ("/api/admin/operations", "/api/admin/stats", "/api/admin/activity", "/api/admin/posts",
                  "/api/admin/posts/1", "/api/admin/posts/1/revisions",
                  "/api/admin/posts/1/diff?a=live", "/api/admin/abuse",
-                 "/api/admin/admins", "/api/admin/workflow-runs"):
+                 "/api/admin/admins", "/api/admin/deployments"):
         assert cold.get(path).status_code == 401, path
 
     c.get("/api/posts/987654?secret=never-log-this")
@@ -5184,7 +5184,7 @@ def test_deployment_identity():
         {"state": "success", "log_url": "https://github.com/Dodant/Namba/actions/runs/42/job/5"}])
     with patch.dict(os.environ, NAMBA_REVISION="a"*40, NAMBA_RUN_ID="42"), \
          patch.object(operations, "_cache", {}), \
-         patch.object(operations, "github_history", return_value=[{"id": 123, "sha": "a"*40}]), \
+         patch.object(operations, "deployments", return_value=[{"id": 123, "sha": "a"*40}]), \
          patch.object(httpx, "get", return_value=result) as get:
         assert ops.get(url).json() == {"state": "success", "serving": True, "run": "42"}
         os.environ["NAMBA_RUN_ID"] = "43"
@@ -5222,19 +5222,17 @@ def test_operations_history():
         history._writer.close()
         history._writer = None
         assert history.snapshot()["total"]["count"] == 5
-        assert history.snapshot("security")["codes"] == [403, 429]
-        assert history.snapshot("security")["total"]["count"] == 2
+        assert history.snapshot(status="429")["total"]["count"] == 1
         assert history.snapshot("errors")["total"]["count"] == 4
         assert history.snapshot("slow")["rows"][0]["ms"] == 500
+        assert [(g["label"], g["count"]) for g in history.snapshot("overview")["groups"]] == [
+            ("GET /sample", 4), ("GET /other", 1)]
         api = "/api/admin/operations"
-        summary = ops.get(api, params={"view": "performance", "q": "sample", "status": 500}).json()
+        summary = ops.get(api, params={"view": "overview", "q": "sample", "status": 500}).json()
         assert len(summary["groups"]) == 1 and summary["groups"][0]["count"] == 1
         add(500)
         args = {"until": summary["until"], "q": "GET /sample", "exact": 1}
         assert ops.get(api, params={**args, "status": 500}).json()["total"]["count"] == 1
-        for group in ops.get(api, params={**args, "view": "cache"}).json()["groups"]:
-            rows = ops.get(api, params={**args, "cache": group["cache"]}).json()["rows"]
-            assert len(rows) == group["count"] and all(r["cache"] == group["cache"] for r in rows)
         with patch.object(history, "_LIMIT", 3):
             add(200)
             assert history.snapshot()["total"]["count"] == 3

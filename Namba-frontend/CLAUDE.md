@@ -129,8 +129,8 @@ every link in the panel is wrong in one of them.
   entry -- deciding about an entry is the drawer, studying one is the page --
   because the reasons alone never answered whether the entry deserved them
   (ADR-0025). It costs no route: `adm.post(id)` already carried the body, the
-  reports, the requests and the comments, which is why `reportDetail` is gone
-  from `api.ts` while its route stays.
+  reports, the requests and the comments, which is why
+  reports have no detail route of their own.
 - **A queue advances by itself.** `useQueue` holds a *position*, not an id, so
   the decided row drops out and the index it vacated is the next item -- and
   the list reloads without being blanked (`load(true)`), or the sheet would
@@ -768,7 +768,9 @@ sanitiser config to get wrong.
   only the referring hostname. `PostPage` uses the larger of the fetched
   count and the matching `X-Entry-Views` response so either request can
   finish first. `components/Views.tsx` formats the count in the UI locale.
-- Keep Operations navigation and tab links in `admin/operations.ts`.
+- Keep Operations navigation and tab links in `admin/operations.ts`. A section
+  is in `tabs` only when its views show different things; another order of the
+  same rows is a `Sort by` select, as on Monitoring.
   `Audience.tsx` offers 7, 14 and 30 UTC days. The period selector uses
   the shared `.btn` styling inside `.web-period` in `admin/audience.css`.
   Analytics ranks the selected period independently of entry totals.

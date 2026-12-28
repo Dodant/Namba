@@ -272,17 +272,6 @@ def list_reports(
     return _page(con, sql, (status, status), limit, offset)
 
 
-@router.get("/reports/{post_id}/detail")
-def report_detail(
-    post_id: int, _=Depends(auth.require_admin), con=Depends(db.get_db)
-):
-    """Every report filed against one entry, so the grouped row above can be
-    opened. The client hashes come with them: the same hash on four entries is
-    the difference between a problem and a campaign."""
-    return [dict(r) for r in con.execute(
-        "SELECT * FROM reports WHERE post_id = ? ORDER BY id DESC", (post_id,))]
-
-
 @router.post("/reports/{post_id}/decide")
 def decide_reports(
     post_id: int,
@@ -419,12 +408,12 @@ def analytics(response: Response, days: int = Query(7, ge=1, le=30),
         con.rollback()
 
 
-@router.get("/workflow-runs")
-def workflow_runs(deployments: bool = False, _=Depends(auth.require_admin)):
-    runs = operations.github_history(deployments)
-    if runs is None:
-        raise HTTPException(503, "GitHub Actions is unavailable. Try again in three minutes.")
-    return runs
+@router.get("/deployments")
+def deployments(_=Depends(auth.require_admin)):
+    rows = operations.deployments()
+    if rows is None:
+        raise HTTPException(503, "GitHub is unavailable. Try again in three minutes.")
+    return rows
 
 
 @router.get("/deployments/{deployment_id}/status")
@@ -438,14 +427,13 @@ def deployment_status(deployment_id: int, _=Depends(auth.require_admin)):
 @router.get("/operations")
 def origin_metrics(
     response: Response, _=Depends(auth.require_admin),
-    view: Literal["requests", "errors", "slow", "security", "overview", "performance", "status", "cache"] = "requests",
+    view: Literal["requests", "errors", "slow", "overview"] = "requests",
     q: str = Query("", max_length=256), exact: bool = False,
     status: str = Query("", pattern=r"^([1-5]([0-9]{2})?)?$"),
-    cache: Optional[str] = Query(None, max_length=128),
     offset: int = Query(0, ge=0), until: int = Query(0, ge=0, le=2**53-1),
 ):
     response.headers["Cache-Control"] = "no-store"
-    return operations.snapshot(view, q, exact, status, cache, offset, until)
+    return operations.snapshot(view, q, exact, status, offset, until)
 
 
 @router.get("/runtime")

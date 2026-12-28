@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { adm, type Runtime } from './api'
 import { errorText } from '../api'
 import { Fail } from './ui'
@@ -21,7 +20,6 @@ export default function RuntimeInfo({ dashboard = false }: { dashboard?: boolean
     {info.run && <a href={'https://github.com/Dodant/Namba/actions/runs/' + info.run}>Build #{info.run} ↗</a>}
     {dashboard && <>
       <a href="/">Wiki ↗</a><a href="https://github.com/Dodant/Namba">Repository ↗</a>
-      <Link to="/ops/deployments">Deployments</Link><Link to="/ops/analytics">Analytics</Link>
     </>}
   </div>
 }
