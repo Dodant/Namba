@@ -9,6 +9,13 @@ import { Badge, Empty, Hash, Table, When } from './ui'
     happened and not to phrase it. An action with no label shows its own name:
     readable enough, and better than the panel needing a change before it can
     describe a new one. */
+const LOGIN_WHY: Record<string, string> = {
+  account: 'no such account',
+  password: 'wrong password',
+  enrollment: 'right password, no authenticator enrolled',
+  code: 'right password, wrong code',
+}
+
 function sentence(e: Event) {
   const said = ACTION_LABEL[e.action] ?? e.action.toLowerCase().replace(/_/g, ' ')
   const bits = meta(e)
@@ -26,7 +33,9 @@ function sentence(e: Event) {
                  one broken page or the database being down. */
               e.action === 'ERROR'
               ? [bits.error, bits.route, bits.where].filter(Boolean).join(' · ')
-              : ''
+              : e.action === 'LOGIN_FAILED'
+                ? LOGIN_WHY[String(bits.why)] ?? ''
+                : ''
   const note = String(bits.note ?? '')
   return { said, extra, note }
 }
@@ -79,7 +88,7 @@ export function LogTable({ rows }: { rows: Event[] }) {
                 )
               ) : (
                 <span className="hash">
-                  {e.target_type ? `${e.target_type} ${e.target_id ?? ''}` : '—'}
+                  {e.target_email ?? (e.target_type ? `${e.target_type} ${e.target_id ?? ''}` : '—')}
                 </span>
               )}
             </td>

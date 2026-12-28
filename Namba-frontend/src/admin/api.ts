@@ -36,6 +36,7 @@ export type Stats = {
   edits_24h: number
   writes_1h: number
   errors_24h: number
+  failed_logins_24h: number
   blocked: number
   comments: number
 }
@@ -77,6 +78,8 @@ export type Event = {
   admin_id: number | null
   actor: string | null
   by: string | null
+  /** whose account, when the target is an operator */
+  target_email: string | null
   target_type: string | null
   target_id: number | null
   revision_id: number | null
@@ -522,6 +525,7 @@ export const ACTION_LABEL: Record<string, string> = {
      rather than left to the fallback because "error" alone reads as something
      somebody did. */
   ERROR: 'a request failed',
+  LOGIN_FAILED: 'failed to sign in',
 }
 
 export type { Post, PostStatus }

@@ -252,6 +252,13 @@ off. The URL is a secret, so nothing logs it.
   counter for the existing cookie. Both stages have five-attempt rate limits,
   and each challenge also keeps its attempts in SQLite so a restart cannot
   refill it.
+- **A refused sign-in is a `LOGIN_FAILED` row**, with `why` saying how far it got:
+  `account`, `password`, `enrollment` or `code`. The last two mean the password
+  was right, which is the row to act on. The account is `target_id`, never
+  `admin_id`, or the audit log would say the operator did it. The email as typed
+  is not kept, since it can be a password in the wrong box. An attempt the
+  limiter answers 429 leaves no row, so one address writes at most five password
+  rows a minute (ADR-0004).
 - **`SameSite=Strict` is standing in for a CSRF token, and `allow_credentials`
   must stay off.** Those are the two layers guarding the admin session, and
   there is no third. The admin app is same-origin with the API, so no

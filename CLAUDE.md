@@ -524,11 +524,15 @@ opposite, and only its regex says `[0-9]`.
   that input (ADR-0004). The table's other two kinds are `admin_id IS NULL`, a
   visitor's write, and set, an operator's decision. An error is neither, so
   `/api/admin/activity?kind=anon` — the wiki's recent-changes feed — excludes
-  it, and so does the dashboard's `writes_1h`, which otherwise counts the
-  server falling over as traffic. `kind=all` is what the dashboard asks for,
+  it, and so do the abuse counts and the dashboard's `writes_1h`, which
+  otherwise count the server falling over as traffic. `kind=all` is what the dashboard asks for,
   so the errors have a page without one being built for them.
 
-  What the row carries is the exception's **type**, the route's **pattern**
+  **A refused sign-in is the fourth**, `LOGIN_FAILED`, and it is left out of the
+  same three reads, which share `events.VISITOR`. It keeps whose account it
+  was, how far it got and the hashes, never the email as typed.
+
+  What an `ERROR` row carries is the exception's **type**, the route's **pattern**
   and the file and line — never the message and never the path as typed. Both
   of those can quote what a stranger wrote, and `meta` is the one place a
   purge cannot follow it. So this log answers what is breaking and where; the

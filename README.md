@@ -372,7 +372,7 @@ table.
 | Reports | grouped per entry, with each reporter's hashes |
 | Spam & abuse | writes per client per window, and the same paragraph filed under several numbers |
 | Blocked clients | by address or by cookie, with an expiry; lifted ones stay listed |
-| Audit log | every decision an operator made, and nothing can edit it |
+| Audit log | every decision an operator made, and nothing can edit it; under Everything, crashes and failed sign-ins too |
 | Deployments | the serving revision and recent production deployments |
 | Analytics | public wiki visitors, page views, bounce rate and audience breakdowns |
 | Logs | individual requests, errors and slow requests |
