@@ -133,10 +133,13 @@ def _route(scope):
     return "/*"
 
 
-def _probe(scope):
+def _probe(scope, status):
     # The Dockerfile's HEALTHCHECK: stdlib urllib from inside the container.
     # Four rows a minute of it would push real requests out of the history.
-    return ((scope.get("client") or ("",))[0] == "127.0.0.1"
+    # Address and agent can both be forged through a proxy, so only a successful
+    # read of its two URLs is skipped: a refusal or an error is always recorded.
+    return (status == 200 and scope["method"] == "GET" and scope["path"] in ("/", "/api/tags")
+            and (scope.get("client") or ("",))[0] == "127.0.0.1"
             and Headers(scope=scope).get("user-agent", "").startswith("Python-urllib/"))
 
 
@@ -145,7 +148,7 @@ class OriginMetrics:
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope["path"] == "/api/admin/operations" or _probe(scope):
+        if scope["type"] != "http" or scope["path"] == "/api/admin/operations":
             return await self.app(scope, receive, send)
 
         start = time.perf_counter()
@@ -167,8 +170,9 @@ class OriginMetrics:
         try:
             await self.app(scope, receive, measure)
         finally:
-            row.update(route=_route(scope), ms=round((time.perf_counter() - start) * 1000, 2))
-            await run_in_threadpool(_save, row)
+            if not _probe(scope, row["status"]):
+                row.update(route=_route(scope), ms=round((time.perf_counter() - start) * 1000, 2))
+                await run_in_threadpool(_save, row)
 
 
 _github_lock = Lock()

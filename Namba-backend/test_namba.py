@@ -2109,6 +2109,10 @@ def test_admin_content_and_dashboard():
     local.get("/api/tags")
     c.get("/api/tags", headers=probe)
     assert recorded() == before + 2, "a real request was taken for a health check"
+    # both halves can be forged, so looking like the probe hides nothing else
+    local.get("/api/admin/stats", headers=probe)
+    local.post("/api/tags", headers=probe)
+    assert recorded() == before + 4, "a forged health check hid a refused request"
 
     p = c.post("/api/posts", json={
         "value": "1969", "title": "Moon landing", "body": "One small step.\nTwo.",

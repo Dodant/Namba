@@ -420,7 +420,7 @@ Refresh includes newer requests. **Security → Security events** lists only
 HTTP history lives in a separate SQLite file beside the wiki database
 (`NAMBA_DB` with `.requests` appended). It survives restarts on the persistent
 volume. Each write trims it to the latest 20,000 requests within seven days.
-The container's own health check is left out, or it would fill most of that.
+The container's own successful health checks are left out, or they would fill most of that.
 This file contains route templates, timestamps, methods, response status,
 timings, byte counts and cache policy. It is excluded from wiki backups.
 
