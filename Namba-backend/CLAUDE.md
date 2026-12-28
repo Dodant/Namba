@@ -911,13 +911,29 @@ there. The operator's half has a login, and the notes above are the whole of it.
   no revision to fall back to. If spam ever needs answering, the next step is a
   delete plus something to undo it, not a delete on its own.
 - Write rate limit is a per-process in-memory dict, 20 a minute per IP *hash*.
-  It is per-worker; run one worker or move it to redis. Reads are not limited
-  and are not identified — there is nothing to record about a page view. Past
+  Run one worker to keep that limit consistent. Page view reports use a
+  separate bucket (`_view_hits`, 120 per minute per IP hash). Past
   `KEEP_CLIENTS` keys the dict drops the ones whose last write is outside the
   window, so a long-lived worker does not keep an entry for every address that
   ever wrote. `auth._attempts` does
   the same two lines for the login limiter and repeats them rather than sharing
   — `auth` may not import `main`.
+- **Page views and entry totals** (ADR-0035). `main.page_view` checks
+  `Sec-Fetch-Site` when supplied, opt-outs, rate limits and blocks.
+  `web_analytics.record` normalizes the path and filters user agents.
+  Its retention DELETE obtains the SQLite write lock before the repeat
+  check. Keep that check, the increment and the event insert in one
+  transaction. A successful 204 can carry `X-Entry-Views` for a live
+  entry, including its unchanged total on a repeat.
+- Keep `db._entry_views` and live counting aligned on `ENTRY_VIEW_GAP`.
+  The migration uses the previous recorded timestamp for each visitor
+  on the exact entry path, starting at the entry's creation time. The
+  column check prevents a rerun from replacing totals with a shorter
+  history. `test_entry_views` covers migration, repeats, expiry and sorting.
+- `GET /api/admin/analytics` accepts `days=1..30` (default 7) and
+  `by=visitors|views` (default visitors). `web_analytics.report` reads
+  one snapshot and ranks each breakdown before applying the 100-row cap.
+  `test_web_analytics` checks filtering, sessions and ranking.
 - Likes are a bare counter, and rate limited like every other write. The
   browser's `localStorage` stops an accidental second vote; the limiter is what
   stops a script. Deliberately naive beyond that.

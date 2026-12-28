@@ -178,3 +178,6 @@ carried calls; never writing the first call of a window; and lifting the
   install would not clone the whole wiki; that cost is now accepted, because
   apart, the header and `PLUGIN_UA` were a pair no test could reach, and here
   `test_the_plugin_still_names_itself` holds them.
+- 2026-12-28: [ADR-0035](0035-wiki-page-views-and-entry-totals.md) replaces
+  the assumption that browser visits leave no record. Plugin calls still
+  use the independent daily counter described here.

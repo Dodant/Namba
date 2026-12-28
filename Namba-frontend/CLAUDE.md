@@ -754,8 +754,19 @@ sanitiser config to get wrong.
   nothing is worse than none. `Feed` is
   `sort=recent` off `/api/posts` — `updated_at DESC`, so a rewrite brings an old
   entry back up. It is labelled `Recent` in the header and the component is
-  still `Feed`: the label names the order, `?view=feed` names the shape. One
-  sort, not two — do not add a `sort=new` beside it.
+  still `Feed`. `?view=feed` always uses chronological order. The eye icon
+  shows cumulative views on each row and on `PostPage`. Only the back
+  office offers **Most viewed** in the All content order selector.
+- `usePageViews` in `App.tsx` reports the initial pathname and subsequent
+  path changes once each. It omits query strings and fragments and sends
+  only the referring hostname. `PostPage` uses the larger of the fetched
+  count and the matching `X-Entry-Views` response so either request can
+  finish first. `components/Views.tsx` formats the count in the UI locale.
+- Keep Operations navigation and tab links in `admin/operations.ts`.
+  `Audience.tsx` offers 7, 14 and 30 UTC days. The period selector uses
+  the shared `.btn` styling inside `.web-period` in `admin/audience.css`.
+  Analytics ranks the selected period independently of entry totals.
+  See [the operator guide](../README.md#operations) and ADR-0035.
 - `useAsync.ts` carries a file-level `oxlint-disable react-hooks/exhaustive-deps`
   because the hook forwards its caller's deps array, which the rule cannot verify
   statically. A second suppression is an
