@@ -49,3 +49,4 @@ the rule it introduces.
 | [0034](0034-an-origin-is-a-link-not-a-chain.md) | An origin is one link, and a chain is never stored | accepted | 2026-11-24 |
 | [0035](0035-wiki-page-views-and-entry-totals.md) | Wiki page views and cumulative entry totals | accepted | 2026-12-28 |
 | [0036](0036-an-operator-hides-a-comment.md) | An operator hides a comment; nobody removes one | accepted | 2026-12-28 |
+| [0037](0037-the-operator-is-told-a-count.md) | The operator is told that something waits, not what | accepted | 2026-12-28 |

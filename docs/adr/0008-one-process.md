@@ -27,3 +27,4 @@ change.
 
 - 2026-09-09 (`3b15601`): written down as a rule rather than left as a comment
   on the `CMD` line.
+- 2026-12-28: `notify._pending` and `notify._next` joined them (ADR-0037).

@@ -392,6 +392,22 @@ with the install's own key. Tables show only the first four
 characters; a block confirmation and its audit-log metadata show eight so an
 operator can distinguish the exact target of an irreversible decision.
 
+### Being told
+
+Set `NAMBA_WEBHOOK_URL` in the API's environment to an incoming webhook from
+Slack, Discord or anything else that takes `{"text": …}`, and a new report,
+delete request or origin flag sends a message there:
+
+```
+Namba: 2 delete requests, 1 report waiting
+https://namba.chiral.kr/admin/
+```
+
+It never says what was filed. The first one is sent at once and the rest at most
+every five minutes, with one message covering everything that arrived in
+between. Unset, nothing is sent. Treat the URL as a password: anyone holding it
+can post to that channel.
+
 ### Operations
 
 The Operations sidebar has four sections. Analytics and Logs open their first tab

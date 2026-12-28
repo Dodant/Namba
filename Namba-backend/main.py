@@ -24,6 +24,7 @@ import operations
 import web_analytics
 import db
 import events
+import notify
 import og_image
 import seo
 from db import UPLOAD_DIR, get_db, nfc, now, writing
@@ -1475,6 +1476,7 @@ def request_deletion(
         events.record(con, "DELETE_REQUEST", client=who, who=asked_by,
                       target_type="request", target_id=cur.lastrowid,
                       post=post_id, reason=r.reason)
+    notify.filed()
     return {"id": cur.lastrowid, "status": "PENDING"}
 
 
@@ -1503,6 +1505,7 @@ def report(post_id: int, r: ReportIn, who=Depends(guard), con=Depends(get_db)):
             "SELECT COUNT(*) FROM reports WHERE post_id = ? AND status = 'OPEN'",
             (post_id,),
         ).fetchone()[0]
+    notify.filed()
     return {"id": cur.lastrowid, "open": open_now}
 
 
@@ -1813,7 +1816,9 @@ def report_origin(origin_id: int, r: ReportIn, who=Depends(guard), con=Depends(g
     """Say something is wrong with a link. Read by an operator, on the
     Origins page of the back office, and never listed in public."""
     with writing(con):
-        return {"id": flag_origin(con, origin_id, "report", r.reason, r.detail, who)}
+        flag = flag_origin(con, origin_id, "report", r.reason, r.detail, who)
+    notify.filed()
+    return {"id": flag}
 
 
 @app.post("/api/origins/{origin_id}/delete-request", status_code=201)
@@ -1823,8 +1828,9 @@ def request_origin_deletion(origin_id: int, r: DeleteRequestIn, who=Depends(guar
     it: hiding is the operator's own button."""
     asked_by = nick(r.author)
     with writing(con):
-        return {"id": flag_origin(con, origin_id, "remove", r.reason, r.detail, who,
-                                  asked_by), "status": "OPEN"}
+        flag = flag_origin(con, origin_id, "remove", r.reason, r.detail, who, asked_by)
+    notify.filed()
+    return {"id": flag, "status": "OPEN"}
 
 
 @app.post("/api/origins/{origin_id}/like")

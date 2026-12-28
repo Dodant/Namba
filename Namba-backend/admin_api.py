@@ -22,6 +22,7 @@ from pydantic import Field, field_validator
 import auth
 import db
 import events
+import notify
 import numfmt
 import operations
 import web_analytics
@@ -472,12 +473,7 @@ def stats(_=Depends(auth.require_admin), con=Depends(db.get_db)):
         "edited_today": one("""SELECT COUNT(*) FROM posts
                                WHERE substr(updated_at, 1, 10) = date('now')
                                  AND updated_at <> created_at"""),
-        "requests_pending": one("""SELECT COUNT(*) FROM delete_requests
-                                   WHERE status = 'PENDING'"""),
-        "reports_open": one("SELECT COUNT(*) FROM reports WHERE status = 'OPEN'"),
-        # reports and removal requests about a link, which wait on the Origins
-        # page and in neither queue above
-        "origin_flags_open": one("SELECT COUNT(*) FROM origin_flags WHERE status = 'OPEN'"),
+        **notify.waiting(con),
         # How long the oldest thing has been waiting, which is the number a
         # queue is actually judged by: two pending requests is nothing and two
         # pending requests from March is a wiki nobody is minding. NULL when
