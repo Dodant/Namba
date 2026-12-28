@@ -133,12 +133,19 @@ def _route(scope):
     return "/*"
 
 
+def _probe(scope):
+    # The Dockerfile's HEALTHCHECK: stdlib urllib from inside the container.
+    # Four rows a minute of it would push real requests out of the history.
+    return ((scope.get("client") or ("",))[0] == "127.0.0.1"
+            and Headers(scope=scope).get("user-agent", "").startswith("Python-urllib/"))
+
+
 class OriginMetrics:
     def __init__(self, app):
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope["path"] == "/api/admin/operations":
+        if scope["type"] != "http" or scope["path"] == "/api/admin/operations" or _probe(scope):
             return await self.app(scope, receive, send)
 
         start = time.perf_counter()

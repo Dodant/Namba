@@ -2098,6 +2098,18 @@ def test_admin_content_and_dashboard():
     assert asset["size"] > 0 and asset["ms"] >= asset["headers_ms"]
     assert missing["status"] == 404 and missing["route"].startswith("/api/posts/")
 
+    # the container's own probe is not traffic; it takes both halves to be one
+    def recorded():
+        return ops.get("/api/admin/operations").json()["until"]
+    probe = {"user-agent": "Python-urllib/3.13"}
+    local = TestClient(main.app, client=("127.0.0.1", 50000))
+    before = recorded()
+    local.get("/api/tags", headers=probe)
+    assert recorded() == before, "a health check was recorded as a request"
+    local.get("/api/tags")
+    c.get("/api/tags", headers=probe)
+    assert recorded() == before + 2, "a real request was taken for a health check"
+
     p = c.post("/api/posts", json={
         "value": "1969", "title": "Moon landing", "body": "One small step.\nTwo.",
         "tags": ["space"], "author": "armstrong"}).json()
