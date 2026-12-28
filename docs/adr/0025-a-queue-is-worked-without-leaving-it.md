@@ -82,3 +82,5 @@ batch route, and the comment in `Content.tsx` says so.
 - 2026-09-10: built. Reversed the "not a drawer" half of the panel rule from
   ADR-0016, which stands otherwise — the panel still has no editor of its own
   and the number is still the one field it corrects.
+- 2026-12-28: removed `GET /api/admin/reports/{post_id}/detail`. Nothing in the
+  panel had called it since the sheet took its reports from the entry read.

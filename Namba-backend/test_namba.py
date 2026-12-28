@@ -1541,7 +1541,7 @@ def test_reports():
     assert row["first_at"] <= row["last_at"]
     assert "sneak" not in str(row), "a report carried a byline"
 
-    detail = ops.get(f"/api/admin/reports/{pid}/detail").json()
+    detail = ops.get(f"/api/admin/posts/{pid}").json()["reports"]
     assert len(detail) == 3 and all(len(d["ip_hash"]) == 64 for d in detail)
     assert len({d["ip_hash"] for d in detail}) >= 1
 

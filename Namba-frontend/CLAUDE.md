@@ -129,8 +129,8 @@ every link in the panel is wrong in one of them.
   entry -- deciding about an entry is the drawer, studying one is the page --
   because the reasons alone never answered whether the entry deserved them
   (ADR-0025). It costs no route: `adm.post(id)` already carried the body, the
-  reports, the requests and the comments, which is why `reportDetail` is gone
-  from `api.ts` while its route stays.
+  reports, the requests and the comments, which is why
+  reports have no detail route of their own.
 - **A queue advances by itself.** `useQueue` holds a *position*, not an id, so
   the decided row drops out and the index it vacated is the next item -- and
   the list reloads without being blanked (`load(true)`), or the sheet would

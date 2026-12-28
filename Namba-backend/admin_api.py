@@ -272,17 +272,6 @@ def list_reports(
     return _page(con, sql, (status, status), limit, offset)
 
 
-@router.get("/reports/{post_id}/detail")
-def report_detail(
-    post_id: int, _=Depends(auth.require_admin), con=Depends(db.get_db)
-):
-    """Every report filed against one entry, so the grouped row above can be
-    opened. The client hashes come with them: the same hash on four entries is
-    the difference between a problem and a campaign."""
-    return [dict(r) for r in con.execute(
-        "SELECT * FROM reports WHERE post_id = ? ORDER BY id DESC", (post_id,))]
-
-
 @router.post("/reports/{post_id}/decide")
 def decide_reports(
     post_id: int,
