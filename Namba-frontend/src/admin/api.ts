@@ -32,6 +32,7 @@ export type Stats = {
       nobody is minding. */
   oldest_request: string | null
   oldest_report: string | null
+  oldest_origin_flag: string | null
   edits_24h: number
   writes_1h: number
   errors_24h: number

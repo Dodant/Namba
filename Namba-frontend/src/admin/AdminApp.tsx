@@ -237,7 +237,7 @@ export default function AdminApp() {
                 entry's page. */}
             <Route path="/changes" element={<Log kind="anon" />} />
             <Route path="/abuse" element={<Abuse />} />
-            <Route path="/origins" element={<Origins />} />
+            <Route path="/origins" element={<Origins onChange={refresh} />} />
             <Route path="/blocks" element={<Blocks />} />
             <Route path="/audit" element={<Log kind="admin" />} />
             <Route path="/plugin" element={<Plugin />} />

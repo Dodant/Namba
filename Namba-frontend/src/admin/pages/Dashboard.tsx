@@ -14,7 +14,7 @@ import { Fail, Head, Loading } from '../ui'
    number that cost them a trip. `age` names the field holding the arrival of
    the oldest one still open: three requests is nothing and three requests from
    March is a wiki nobody is minding, and the count alone cannot tell them
-   apart. `loud` is for the two that are somebody else waiting on an answer --
+   apart. `loud` is for the three that are somebody else waiting on an answer --
    an entry off the wiki and a blocked client are settled states. */
 const QUEUE: {
   key: keyof Stats; label: string; to: string; age?: keyof Stats; loud?: boolean
@@ -23,6 +23,9 @@ const QUEUE: {
     age: 'oldest_request', loud: true },
   { key: 'reports_open', label: 'Open reports', to: '/reports?status=OPEN',
     age: 'oldest_report', loud: true },
+  // no filter to apply: that page lists flagged links first
+  { key: 'origin_flags_open', label: 'Origin flags', to: '/origins',
+    age: 'oldest_origin_flag', loud: true },
   { key: 'errors_24h', label: 'Server errors, 24h', to: '/audit?kind=all&action=ERROR&hours=24' },
   { key: 'hidden', label: 'Off the wiki', to: '/content?status=HIDDEN' },
   { key: 'blocked', label: 'Blocked clients', to: '/blocks' },
@@ -76,12 +79,13 @@ export default function Dashboard(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onChange, which])
 
-  /* Two units, said as two. Adding them makes one number that means nothing:
+  /* Separate units, said separately. Adding them makes one number that means nothing:
      a report is one person objecting and the queue groups them per entry, so
      37 reports is fourteen things to look at, while 9 requests is nine. */
-  const waiting = stats && (stats.requests_pending || stats.reports_open
+  const waiting = stats && (stats.requests_pending || stats.reports_open || stats.origin_flags_open
     ? [stats.requests_pending && `${stats.requests_pending} requests`,
-       stats.reports_open && `${stats.reports_open} reports`]
+       stats.reports_open && `${stats.reports_open} reports`,
+       stats.origin_flags_open && `${stats.origin_flags_open} origin flags`]
       .filter(Boolean).join(' · ')
     : '')
 

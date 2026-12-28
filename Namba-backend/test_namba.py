@@ -2358,13 +2358,14 @@ def test_admin_content_and_dashboard():
     assert st["edits_24h"] >= 1 and st["writes_1h"] >= 1
     assert set(st) == {"numbers", "entries", "hidden", "created_today",
                        "edited_today", "requests_pending", "reports_open", "origin_flags_open",
-                       "oldest_request", "oldest_report",
+                       "oldest_request", "oldest_report", "oldest_origin_flag",
                        "edits_24h", "writes_1h", "errors_24h", "blocked",
                        "comments"}, st
     # the two ages are NULL rather than 0 when nothing is waiting, because the
     # dashboard says "nothing waiting" and not "waiting since never"
     assert (st["oldest_report"] is None) == (st["reports_open"] == 0), st
     assert (st["oldest_request"] is None) == (st["requests_pending"] == 0), st
+    assert (st["oldest_origin_flag"] is None) == (st["origin_flags_open"] == 0), st
 
     # activity and the audit log are the same rows read two ways
     both = ops.get("/api/admin/activity").json()

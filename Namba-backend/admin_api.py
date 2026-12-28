@@ -498,6 +498,8 @@ def stats(_=Depends(auth.require_admin), con=Depends(db.get_db)):
                                  WHERE status = 'PENDING'"""),
         "oldest_report": one("""SELECT MIN(created_at) FROM reports
                                 WHERE status = 'OPEN'"""),
+        "oldest_origin_flag": one("""SELECT MIN(created_at) FROM origin_flags
+                                     WHERE status = 'OPEN'"""),
         "edits_24h": one("""SELECT COUNT(*) FROM events
                             WHERE action IN ('EDIT', 'RESTORE', 'ORIGIN_EDIT', 'ORIGIN_REVERT')
                               AND at > ?""",

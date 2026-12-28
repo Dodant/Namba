@@ -14,7 +14,7 @@ const COLS = ['Name', 'Came from', 'Story', 'By', 'When', 'Status', 'Flags', '']
     meet, so hiding one cuts the chain there and takes nothing else with it.
     The story is shown whole and as typed, for the reason an entry's body is
     shown as source -- judging one is reading what a stranger wrote. */
-export default function Origins() {
+export default function Origins({ onChange }: { onChange: () => void }) {
   const { get, set, offset } = useUrlFilters()
   const q = get('q')
   const status = get('status', 'ALL')
@@ -46,6 +46,7 @@ export default function Origins() {
       setFlagged(null)
       setNote('')
       load()
+      onChange()
     })
   }
 
