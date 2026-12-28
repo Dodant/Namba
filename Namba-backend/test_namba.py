@@ -3868,6 +3868,55 @@ def test_comments():
                     "post_tags": 0}, left
 
 
+def test_an_operator_hides_a_comment():
+    """One remark comes off the wiki and goes back, beside an entry and beside
+    a link, and nobody but an operator can do either."""
+    c, ops = TestClient(main.app), _operator(TestClient(main.app))
+    pid = c.post("/api/posts", json={"value": "452", "title": "One past"}).json()["id"]
+    oid = c.post("/api/origins", json={"name": "hc-name", "origin": "hc-origin",
+                                       "body": "a story", "author": "ada"}).json()["id"]
+    for kind, parent, route in (("posts", pid, "comments"),
+                                ("origins", oid, "origin-comments")):
+        talk = f"/api/{kind}/{parent}/comments"
+        c.post(talk, json={"body": "stays", "author": "ada"})
+        bad = c.post(talk, json={"body": "buy pills", "author": "bot"}).json()[0]
+        assert set(bad) == {"id", "author", "body", "created_at"}, bad
+        url = f"/api/admin/{route}/{bad['id']}/status"
+
+        def set_to(status, who=ops):
+            return who.post(url, json={"status": status, "note": "an advert"})
+
+        def public():
+            return [x["body"] for x in c.get(talk).json()]
+
+        def seen():
+            got = ops.get(f"/api/admin/{kind}/{parent}" + ("/comments" if kind == "origins" else ""))
+            rows = got.json() if kind == "origins" else got.json()["comments"]
+            return [(x["body"], x["status"]) for x in rows]
+
+        assert set_to("HIDDEN", c).status_code == 401
+        assert set_to("DELETED").status_code == 422
+        assert set_to("ACTIVE").status_code == 409
+        assert set_to("HIDDEN").status_code == 200
+        assert public() == ["stays"], public()
+        # answered by the write as well as by the read
+        said = c.post(talk, json={"body": "new", "author": "ada"}).json()
+        assert [x["body"] for x in said] == ["new", "stays"], said
+        assert ("buy pills", "HIDDEN") in seen(), seen()
+        assert set_to("HIDDEN").status_code == 409
+        assert set_to("ACTIVE").status_code == 200
+        assert public() == ["new", "buy pills", "stays"], public()
+        assert ops.post(f"/api/admin/{route}/999999/status",
+                        json={"status": "HIDDEN"}).status_code == 404
+
+        log = [e for e in _events() if e["target_id"] == parent
+               and e["target_type"] == kind[:-1] and e["admin_id"]]
+        assert sorted(e["action"] for e in log) == ["COMMENT_HIDE", "COMMENT_RESTORE"], log
+        assert not any("pills" in (e["meta"] or "") for e in log), "the words are in the log"
+    row = next(o for o in ops.get("/api/admin/origins", params={"q": "hc-name"}).json()["rows"])
+    assert row["comments"] == 3, row
+
+
 def test_purge_takes_the_words_that_asked_for_it():
     """A removal request restates what it wants removed -- the number, the
     address, the name -- so `purge` blanks the two free-text columns and keeps
@@ -4485,6 +4534,18 @@ def test_the_schema_moves_forward_once():
             "SELECT in_memoriam FROM posts WHERE id = 1").fetchone()[0] == 1, \
             "the rename dropped the flag the row was carrying"
         assert con.execute("PRAGMA user_version").fetchone()[0] == latest
+
+        # a remark made before one could be hidden is still on the wiki
+        with con:
+            con.execute("ALTER TABLE comments DROP COLUMN status")
+            con.execute("ALTER TABLE origin_comments DROP COLUMN status")
+            con.execute("INSERT INTO comments (post_id, body, created_at) VALUES (1, 'x', ?)",
+                        (db.now(),))
+            con.execute("PRAGMA user_version = %d"
+                        % db.MIGRATIONS.index(db._comment_status_columns))
+        db.init()
+        assert con.execute("SELECT status FROM comments").fetchone()[0] == "ACTIVE"
+        assert "status" in {r["name"] for r in con.execute("PRAGMA table_info(origin_comments)")}
         con.close()
     finally:
         db.DB_PATH = was
@@ -5149,7 +5210,7 @@ def test_entry_views():
 
         with con:
             con.execute("ALTER TABLE posts DROP COLUMN views")
-            con.execute(f"PRAGMA user_version = {len(db.MIGRATIONS)-1}")
+            con.execute(f"PRAGMA user_version = {db.MIGRATIONS.index(db._entry_views)}")
             con.executemany("""INSERT INTO posts(id,value,format,title,created_at,updated_at)
                                VALUES (?, '1', 'INTEGER', 'Example', ?, ?)""",
                             [(i, ago(160), ago(160)) for i in (1, 2)])

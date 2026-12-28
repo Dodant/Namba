@@ -975,8 +975,8 @@ def list_comments(post_id: int, con=Depends(get_db)):
         dict(r)
         for r in con.execute(
             """SELECT id, author, body, created_at FROM comments
-               WHERE post_id = ? ORDER BY id DESC LIMIT ?""",
-            (post_id, COMMENTS_SHOWN),
+               WHERE post_id = ? AND status = ? ORDER BY id DESC LIMIT ?""",
+            (post_id, LIVE, COMMENTS_SHOWN),
         )
     ]
 
@@ -1772,8 +1772,8 @@ def list_origin_comments(origin_id: int, con=Depends(get_db)):
     live_origin(con, origin_id)
     return [dict(r) for r in con.execute(
         """SELECT id, author, body, created_at FROM origin_comments
-           WHERE origin_id = ? ORDER BY id DESC LIMIT ?""",
-        (origin_id, COMMENTS_SHOWN))]
+           WHERE origin_id = ? AND status = ? ORDER BY id DESC LIMIT ?""",
+        (origin_id, LIVE, COMMENTS_SHOWN))]
 
 
 @app.post("/api/origins/{origin_id}/comments", status_code=201)

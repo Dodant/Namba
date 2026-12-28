@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { errorText, REASON_LABEL, tagLabel } from '../api'
 import { fmtDate, showValue } from '../format'
-import { adm, type FullPost, type PostStatus } from './api'
+import { adm, type FullPost, type PostStatus, type Remark } from './api'
 import { useAction } from './state'
 import { Badge, Confirm, Drawer, Empty, Fail, Hash, NoteField, When } from './ui'
 
@@ -153,6 +153,73 @@ function Said(
   )
 }
 
+/** What was said beside an entry or a link, each with the button that takes it
+    off the wiki and puts it back.
+
+    The refusal is drawn in the dialog: the page behind a modal is inert. */
+export function Remarks(
+  { rows, origin, onDone }: { rows: Remark[]; origin?: boolean; onDone: () => void },
+) {
+  const [ask, setAsk] = useState<Remark | null>(null)
+  const [note, setNote] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, run] = useAction(setErr)
+  const hiding = ask?.status === 'ACTIVE'
+
+  function close() {
+    setAsk(null)
+    setNote('')
+    setErr('')
+  }
+
+  function move() {
+    if (!ask) return
+    run(async () => {
+      await adm.setCommentStatus(ask.id, hiding ? 'HIDDEN' : 'ACTIVE', note, origin)
+      close()
+      onDone()
+    })
+  }
+
+  return (
+    <>
+      {rows.map((c) => (
+        <div className="note" key={c.id}>
+          <b>{c.author}</b> {c.status === 'HIDDEN' && <Badge>HIDDEN</Badge>}
+          <p>{c.body}</p>
+          <span className="hash"><When at={c.created_at} /></span>{' '}
+          <button className="btn small" onClick={() => setAsk(c)}>
+            {c.status === 'ACTIVE' ? 'Hide' : 'Put back'}
+          </button>
+        </div>
+      ))}
+      <Confirm
+        open={!!ask}
+        title={hiding ? 'Hide this comment?' : 'Put this comment back?'}
+        verb={hiding ? 'Hide it' : 'Put it back'}
+        danger={hiding}
+        busy={busy}
+        onCancel={close}
+        onOk={move}
+      >
+        {err && <p className="err" role="alert">{err}</p>}
+        <p className="quoted"><b>{ask?.author}</b> — {ask?.body}</p>
+        <p>
+          {hiding
+            ? 'It leaves the page and nothing else does. It stays here, and this same button puts it back.'
+            : 'It returns to its place in the comments, as it was.'}
+        </p>
+        <NoteField
+          label="Why (kept in the log)"
+          value={note}
+          onChange={setNote}
+          placeholder="Optional, and read by the next operator"
+        />
+      </Confirm>
+    </>
+  )
+}
+
 /** One entry, read without leaving the list it was found in.
 
     Everything an operator needs to judge a report is here -- what the entry
@@ -299,13 +366,7 @@ export function EntrySheet(
           {!!post.comments.length && (
             <>
               <h3>Comments</h3>
-              {post.comments.map((c) => (
-                <div className="note" key={c.id}>
-                  <b>{c.author}</b>
-                  <p>{c.body}</p>
-                  <span className="hash">{fmtDate(c.created_at)}</span>
-                </div>
-              ))}
+              <Remarks rows={post.comments} onDone={load} />
             </>
           )}
 
