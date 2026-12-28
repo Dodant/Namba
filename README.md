@@ -234,8 +234,35 @@ no revision behind it, so the button would be the loss rather than the guard
 against it. They hide with the entry and come back with it, and a purge takes
 them along.
 
-Writes are rate limited to 20/minute per IP, in memory — likes included, since
-they are writes too. Uploads are capped at
+### Entry views
+
+The eye icon on an entry and in [Recent](https://namba.chiral.kr/?view=feed)
+shows the entry's cumulative views. Recent stays ordered by last edit, with
+newer IDs first on ties. Viewing an entry leaves its edit time unchanged.
+
+In **Content → All content**, choose **Order → Most viewed** to sort by the
+Views column. The default list includes hidden and removed entries. Select
+`ACTIVE` for the public set. Both `GET /api/posts?sort=views` and
+`GET /api/admin/posts?sort=views` sort by descending views, then descending ID.
+The public endpoint returns active entries only.
+
+A recorded visit to `/p/42` counts once for entry 42. The same visitor can
+add another view after at least 30 minutes without visiting that entry.
+Every recorded refresh restarts that interval. For example, visits at 10:00, 10:20
+and 10:45 add three [Analytics page views](#web-analytics) and one entry
+view. A return at 11:15 adds a second entry view. Reading the feed, opening
+a number page, editing or fetching the entry through the API adds no entry views.
+
+See [ADR-0035](docs/adr/0035-wiki-page-views-and-entry-totals.md) for the storage rules.
+The initial totals use only the entry visits still available when the
+database was upgraded. Earlier visits cannot be reconstructed. The totals
+stay on the entry when the underlying analytics rows expire.
+
+### Request limits
+
+Content writes including likes share a limit of 20 per minute per IP hash.
+Page view submissions have a separate limit of 120 per minute per IP hash.
+Both limits live in process memory. Uploads are capped at
 5 MB each and 1 GB in total by default (`NAMBA_UPLOAD_TOTAL_MB=1024` sets
 the directory cap in MiB), restricted to jpg/png/gif/webp, and always renamed
 to a server-generated UUID. A picture is uploaded the moment it is picked, before
@@ -335,16 +362,21 @@ table.
 | | |
 |---|---|
 | Dashboard | where the wiki is, what happened today, what is waiting |
-| All content | every entry including the hidden ones — the one list that does not filter on status |
+| All content | entries across all statuses, cumulative views and the Most viewed sort |
+| Origins | origin links and their moderation queue |
 | One entry | the body as source, every revision, a diff between any two, hide / remove / revert |
-| Recent changes | every write a visitor made |
+| Recent changes | public contributions recorded in the event log |
 | Delete requests | the queue; approve or reject, with the reason kept |
 | Reports | grouped per entry, with each reporter's hashes |
 | Spam & abuse | writes per client per window, and the same paragraph filed under several numbers |
 | Blocked clients | by address or by cookie, with an expiry; lifted ones stay listed |
 | Audit log | every decision an operator made, and nothing can edit it |
-| Editor plugin | how many clients are running the plugin, by day |
-| Analytics | wiki visitors, page views, bounce rate, countries, devices, browsers, operating systems, pages and referrers |
+| Security events | HTTP 403 and 429 responses |
+| Deployments | production deployments and CI runs |
+| Analytics | public wiki visitors, page views, bounce rate and audience breakdowns |
+| Logs | individual requests, errors and slow requests |
+| Monitoring | requests grouped by route, performance, HTTP status and cache policy |
+| Editor plugin | estimated plugin clients and calls by day |
 | Operators | the accounts, addable by a super admin |
 
 Two things it deliberately does not do. It has no editor of its own — "Edit on
@@ -354,12 +386,21 @@ resolving a report does nothing to the entry: hiding it, reverting it and
 blocking whoever wrote it are separate buttons with separate audit rows, rather
 than one button that does four things and logs one.
 
-No address is stored anywhere. Every IP, user agent and client cookie is a
-sha256 salted with the install's own key. Tables show only the first four
+For moderation, the wiki hashes IP addresses, user agents and client cookies
+with the install's own key. Tables show only the first four
 characters; a block confirmation and its audit-log metadata show eight so an
 operator can distinguish the exact target of an irreversible decision.
 
 ### Operations
+
+The Operations sidebar has four sections. Each opens its first tab by default.
+
+| Section | Tabs |
+| --- | --- |
+| [Deployments](https://namba.chiral.kr/admin/ops/deployments) | Deployments, CI |
+| [Analytics](https://namba.chiral.kr/admin/ops/analytics) | Overview, Pages & Referrers, Countries, Devices & Browsers |
+| [Logs](https://namba.chiral.kr/admin/ops/logs) | Request logs, Errors, Slow requests |
+| [Monitoring](https://namba.chiral.kr/admin/ops/monitoring) | Overview, Performance, HTTP status, Cache |
 
 Dashboard shows the running image and uptime. Deployments shows the last 30
 GitHub production deployment records. Check status fetches the GitHub result
@@ -369,10 +410,12 @@ including pull requests. GitHub results are cached for three minutes. After
 the SSM check, the workflow also checks the public `/api/release` response.
 A mismatch fails the workflow. This extra check does not trigger a rollback.
 
-Logs contains individual requests, errors and slow requests. Monitoring groups
+In Logs, Errors filters to HTTP status 400 and above. Slow requests sorts
+the full selection by duration, longest first. Monitoring groups
 the same requests by route, timing, HTTP status or origin cache policy. Links
 to Logs keep the selected filters and upper request ID through pagination.
-Refresh includes newer requests. Security events only lists 403 and 429 responses.
+Refresh includes newer requests. **Security → Security events** lists only
+403 and 429 responses.
 
 HTTP history lives in a separate SQLite file beside the wiki database
 (`NAMBA_DB` with `.requests` appended). It survives restarts on the persistent
@@ -385,12 +428,21 @@ timings, byte counts and cache policy. It is excluded from wiki backups.
 Open `/admin/ops/analytics` for the last 7, 14 or 30 UTC calendar days including
 today. The previous period covers the same number of complete calendar days.
 The active count covers visitors who loaded a page in the last five minutes.
-Origin requests opens the HTTP history in Monitoring.
+**Origin requests** opens Monitoring. **Refresh** reloads the selected period.
 
-The public app sends a same-origin page view on initial render and pathname
-changes. Query-only changes, the admin app and known crawler agents are
-excluded. DNT and Global Privacy Control opt-outs are honored. Aggregation starts
-when the new client ships. A visitor is a scoped hash of the existing wiki
+Select **Page views** to rank each breakdown by recorded views. **Visitors**
+and **Bounce rate** rank by distinct visitor hashes. Each group returns up to
+100 rows. A visitor can appear in several rows. Use **Pages & Referrers** for
+paths and referring hosts, **Countries** for estimated location, and **Devices
+& Browsers** for device, browser and operating system. For cumulative totals
+across all entries, see [Entry views](#entry-views).
+
+The public app sends `POST /api/page-view` on initial render and pathname
+changes. Query and fragment changes alone send nothing. The admin app never
+sends these reports. The server filters unsupported paths, recognized crawlers,
+blocked clients and requests with DNT or Global Privacy Control enabled.
+Reloads can add page views even when the entry counter stays unchanged.
+A visitor is a scoped hash of the existing wiki
 cookie, falling back to a scoped hash of the network address and user agent.
 A session ends after 30 minutes without a view. The bounce rate is the share
 of sessions with one view within the selected period (within each day for
@@ -429,14 +481,12 @@ a plugin is installed by repository, so `/plugin marketplace add` clones the
 whole wiki to get one skill; the gain is that the plugin's `User-Agent` and
 the `PLUGIN_UA` that counts it move in one commit and one test suite.
 
-That read is the only one this wiki counts, and it is counted because it says
-who it is: the plugin's `curl` sends a `User-Agent` naming itself, and the back
-office's *Editor plugin* page shows how many clients asked, on which days, and
-how many were asking for the first time. A browser reading the wiki records
-nothing at all, as before. Nothing there is an install count and the page says
-so — an install is a git clone and nothing calls home — and a client is a
-salted hash of an address like every other client here, so an office is one of
-them and a laptop on two networks is two.
+The plugin identifies itself through the `User-Agent` on its API request.
+**Reach → Editor plugin** shows calls, estimated clients and first-time
+clients. A client here is a salted address hash. An office sharing one
+address looks like one client, and a laptop using two networks can look
+like two. Installation itself sends no usage report. Plugin calls leave
+both [web analytics](#web-analytics) and entry view totals unchanged.
 
 Codex installs the same repository — `codex plugin marketplace add
 Dodant/Namba`, then `codex plugin add namba@namba` — because it reads

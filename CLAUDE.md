@@ -527,31 +527,25 @@ opposite, and only its regex says `[0-9]`.
   stdout traceback, which is untouched because Starlette re-raises after
   calling a handler, answers with what input.
 
-- **Reading records nothing, and the one exception volunteered.** The editor
-  plugin — `Namba-plugin/` — names itself in a
-  `User-Agent`, and `/api/posts` counts that read in `plugin_days`: one row
-  per client per day, a counter that UPDATEs. **It is one row per client per
-  day and at most one *write* per client per minute**, the calls in between
-  buffered in `events._pending`, because `/api/posts` carries no limiter and
-  an upsert per call put SQLite's one write lock behind an unmetered GET —
-  read spam this wiki accepts by design turning into write starvation it does
-  not. Every other read still records nothing,
-  which is very nearly every read, and the self-declaration is the
-  whole of the boundary — what gets counted is the traffic that asked to be,
-  which is why this is not analytics arriving by the side door. It is
-  deliberately **not** an `events` row: `/loop 30m` is 48 calls a day per
-  install, and as event rows they would bury the recent-changes feed and sit
-  at the top of the abuse page, where an install asking politely every half
-  hour looks exactly like somebody hammering the wiki. **No figure on that
-  page is an install count** — an install is a git clone, nothing calls home,
-  and a client is an address hash rather than a person, so an office is one
-  and a laptop on two networks is two. The plugin's half, `-A namba-plugin` in its
+- **Keep traffic measures separate** (ADR-0035). The public wiki
+  posts pathname changes to `/api/page-view`. `web_views` holds recent page
+  views, including refreshes. `posts.views` keeps the cumulative count for
+  each entry, with a 30-minute inactivity window per visitor and entry.
+  HTTP request history lives in the separate `.requests` database. All three
+  stay out of the moderation event log.
+- **Plugin calls** (ADR-0028). The editor plugin names itself in a
+  `User-Agent`, and `/api/posts` counts that read in `plugin_days`.
+  Each address hash has one row per day. The process buffers calls in
+  `events._pending` to limit writes to once per client per minute.
+  This keeps frequent plugin reads out of the recent-changes and abuse
+  feeds. The panel estimates clients by address hash. An install alone
+  sends no request. The plugin header, `-A namba-plugin` in its
   `SKILL.md`, is hand-copied against `PLUGIN_UA` in `events.py`: change one
   alone and the figures go quietly to zero, with no error anywhere, which is
   what `test_the_plugin_still_names_itself` notices (ADR-0028).
 
 - **A write that decides holds the lock while it decides.** `db.writing(con)`
-  is the transaction every one of the twenty public write routes opens, and it
+  is the transaction each of the twenty public content write routes opens, and it
   is `BEGIN IMMEDIATE` rather than `with con:` for a reason that is easy to get
   wrong: Python's sqlite3 in legacy isolation mode begins its transaction
   before the first *write*, so a SELECT earlier in the block holds nothing at
