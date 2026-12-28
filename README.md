@@ -373,11 +373,10 @@ table.
 | Spam & abuse | writes per client per window, and the same paragraph filed under several numbers |
 | Blocked clients | by address or by cookie, with an expiry; lifted ones stay listed |
 | Audit log | every decision an operator made, and nothing can edit it |
-| Security events | HTTP 403 and 429 responses |
-| Deployments | production deployments and CI runs |
+| Deployments | the serving revision and recent production deployments |
 | Analytics | public wiki visitors, page views, bounce rate and audience breakdowns |
 | Logs | individual requests, errors and slow requests |
-| Monitoring | requests grouped by route, performance, HTTP status and cache policy |
+| Monitoring | requests grouped by route, with volume and timing |
 | Editor plugin | estimated plugin clients and calls by day |
 | Operators | the accounts, addable by a super admin |
 
@@ -395,29 +394,29 @@ operator can distinguish the exact target of an irreversible decision.
 
 ### Operations
 
-The Operations sidebar has four sections. Each opens its first tab by default.
+The Operations sidebar has four sections. Analytics and Logs open their first tab
+by default; the other two are one page each.
 
 | Section | Tabs |
 | --- | --- |
-| [Deployments](https://namba.chiral.kr/admin/ops/deployments) | Deployments, CI |
+| [Deployments](https://namba.chiral.kr/admin/ops/deployments) | — |
 | [Analytics](https://namba.chiral.kr/admin/ops/analytics) | Overview, Pages & Referrers, Countries, Devices & Browsers |
 | [Logs](https://namba.chiral.kr/admin/ops/logs) | Request logs, Errors, Slow requests |
-| [Monitoring](https://namba.chiral.kr/admin/ops/monitoring) | Overview, Performance, HTTP status, Cache |
+| [Monitoring](https://namba.chiral.kr/admin/ops/monitoring) | — |
 
 Dashboard shows the running image and uptime. Deployments shows the last 30
 GitHub production deployment records. Check status fetches the GitHub result
 for one attempt. Serving requires both the commit and the workflow run ID to
-match the image handling the request. CI lists the separate workflow feed,
-including pull requests. GitHub results are cached for three minutes. After
+match the image handling the request. Workflow runs, including those for pull
+requests, are a link to GitHub. GitHub results are cached for three minutes. After
 the SSM check, the workflow also checks the public `/api/release` response.
 A mismatch fails the workflow. This extra check does not trigger a rollback.
 
 In Logs, Errors filters to HTTP status 400 and above. Slow requests sorts
-the full selection by duration, longest first. Monitoring groups
-the same requests by route, timing, HTTP status or origin cache policy. Links
-to Logs keep the selected filters and upper request ID through pagination.
-Refresh includes newer requests. **Security → Security events** lists only
-403 and 429 responses.
+the full selection by duration, longest first. The Status filter picks out one
+code, such as 403 or 429. Monitoring groups the same requests by route, sorted
+by request count or by P95. Links to Logs keep the selected filters and upper
+request ID through pagination. Refresh includes newer requests.
 
 HTTP history lives in a separate SQLite file beside the wiki database
 (`NAMBA_DB` with `.requests` appended). It survives restarts on the persistent

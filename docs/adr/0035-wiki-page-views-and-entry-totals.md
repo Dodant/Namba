@@ -58,3 +58,8 @@ before the check, and the counter update and report insert commit together.
 
 - 2026-12-28 (`0d138e1`) added public wiki analytics and operations reporting.
 - 2026-12-28 (`57b100f`) added cumulative entry views and the initial backfill.
+- 2026-12-28: cut the operations pages that repeated another one. Security
+  events was Logs filtered to 403 and 429, with nothing in it that led to a
+  block; the HTTP status and Cache tabs regrouped the same requests; Overview
+  and Performance were one table in two orders; the CI tab copied a GitHub page.
+  What is recorded did not change.

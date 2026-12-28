@@ -768,7 +768,9 @@ sanitiser config to get wrong.
   only the referring hostname. `PostPage` uses the larger of the fetched
   count and the matching `X-Entry-Views` response so either request can
   finish first. `components/Views.tsx` formats the count in the UI locale.
-- Keep Operations navigation and tab links in `admin/operations.ts`.
+- Keep Operations navigation and tab links in `admin/operations.ts`. A section
+  is in `tabs` only when its views show different things; another order of the
+  same rows is a `Sort by` select, as on Monitoring.
   `Audience.tsx` offers 7, 14 and 30 UTC days. The period selector uses
   the shared `.btn` styling inside `.web-period` in `admin/audience.css`.
   Analytics ranks the selected period independently of entry totals.

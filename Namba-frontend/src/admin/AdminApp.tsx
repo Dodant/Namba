@@ -48,7 +48,6 @@ const NAV: Item[] = [
   { to: '/changes', icon: 'changes', label: 'Recent changes', group: 'Content' },
   { to: '/blocks', icon: 'blocks', label: 'Blocked clients', group: 'Security', tally: 'blocked' },
   { to: '/audit', icon: 'audit', label: 'Audit log', group: 'Security' },
-  { to: '/security-events', icon: 'firewall', label: 'Security events', group: 'Security' },
   ...(Object.keys(sections) as Section[]).map(icon => ({
     to: '/ops/' + icon, icon, label: sections[icon], group: 'Operations', shortcuts: tabLinks(icon),
   })),
@@ -245,7 +244,6 @@ export default function AdminApp() {
             <Route path="/audit" element={<Log kind="admin" />} />
             <Route path="/plugin" element={<Plugin />} />
             <Route path="/operators" element={<Operators who={who} />} />
-            <Route path="/security-events" element={<Operations />} />
             <Route path="/ops/:section" element={<Operations />} />
             {/* Anything else is a stale bookmark from a version of the panel
                 that had more pages, or a typed path. Home, rather than a

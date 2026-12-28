@@ -15,7 +15,6 @@ const paths = {
   logs: 'M3 5h1m4 0h2m4 0h7M3 12h1m4 0h2m4 0h7M3 19h1m4 0h2m4 0h7',
   analytics: 'M3 3v18h18M7 15l5-5 4 4 5-6',
   monitoring: 'M2 12Q12-4 22 12 12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
-  firewall: 'M2 4h20v16H2zM2 9h20M2 15h20M7 4v5m10-5v5m-5 0v6m-5 0v5m10-5v5',
 }
 
 export type IconName = keyof typeof paths

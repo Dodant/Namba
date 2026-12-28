@@ -310,11 +310,7 @@ export type Deployment = { id: number; sha: string; ref: string; created_at: str
 type Totals = { count: number; errors: number; bytes: number; median: number | null; p95: number | null }
 export type Snapshot = {
   capacity: number; days: number; codes: number[]; until: number; offset: number
-  total: Totals; rows: Sample[]; groups: (Totals & { label: string; cache: string | null })[]
-}
-export type WorkflowRun = {
-  id: number; run_number: number; head_sha: string; head_branch: string | null
-  event: string; created_at: string; status: string; conclusion: string | null
+  total: Totals; rows: Sample[]; groups: (Totals & { label: string })[]
 }
 
 export type Metrics = { visitors: number; views: number; bounce: number | null }
@@ -331,8 +327,7 @@ export const adm = {
   runtime: () => req<Runtime>('/api/admin/runtime'),
   deploymentStatus: (id: number) =>
     req<{ state: string; run: string; serving: boolean }>('/api/admin/deployments/' + id + '/status'),
-  deployments: () => req<Deployment[]>('/api/admin/workflow-runs?deployments=true'),
-  runs: () => req<WorkflowRun[]>('/api/admin/workflow-runs'),
+  deployments: () => req<Deployment[]>('/api/admin/deployments'),
   login: (email: string, password: string) =>
     req<LoginChallenge>('/api/admin/login', json('POST', { email, password })),
 
