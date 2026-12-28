@@ -93,7 +93,7 @@ const hints: Record<string, string> = {
   requests: 'Completed HTTP requests. Route templates hide input values and query strings.',
   errors: 'Client and server errors (4xx and 5xx).',
   slow: 'Slowest requests first. Headers measures time to response headers. Remaining includes streaming.',
-  overview: 'Origin traffic by route, including automated clients and health checks.',
+  overview: 'Origin traffic by route, including automated clients. Successful container health checks are left out.',
   performance: 'Server processing times by route, including response streaming. Browser rendering is excluded.',
   status: 'Responses by HTTP status. Select a code to inspect matching requests.',
   cache: 'Origin Cache-Control headers and response sizes. Select a row to inspect that policy.',
@@ -207,7 +207,7 @@ function Traffic({ section, view }: { section: 'security' | 'monitoring' | 'logs
           [ms(total.p95), 'P95'], [total.bytes.toLocaleString(), 'Bytes']].map(([value, label]) =>
           <span key={label} className="fig"><b className="num">{value}</b><span>{label}</span></span>)}
       </div>
-      <p className="hash">Last {data.days} days · up to {data.capacity.toLocaleString()} requests · includes health checks</p>
+      <p className="hash">Last {data.days} days · up to {data.capacity.toLocaleString()} requests · successful health checks excluded</p>
       {!total.count ? <Empty>No matching requests.</Empty> : section === 'monitoring'
         ? <Groups data={data} view={view} /> : <Requests data={data} timing={view === 'slow'} />}
     </>}

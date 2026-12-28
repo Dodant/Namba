@@ -160,6 +160,14 @@ opposite, and only its regex says `[0-9]`.
   and `admin.py purge` is the one hard delete, in the shell, for the removal a
   law requires. Do not add a delete route (ADR-0002).
 
+  **A comment is hidden the same way, one at a time and by an operator.**
+  `comments.status` and `origin_comments.status` are `ACTIVE` or `HIDDEN`, the
+  public reads carry the first alone, and the route that hides one is its own
+  undo. There is no Remove on the wiki itself: with no accounts it would be
+  one stranger's button over everyone's words. The comment's text stays out of
+  the audit row, where a purge could not follow it (ADR-0036,
+  `test_an_operator_hides_a_comment`).
+
   **A purge reaches the words that asked for it, too.** A removal request
   usually restates the very number, address or name it wants taken down, so
   `delete_requests.detail` and `reports.detail` go with the entry — *blanked*,

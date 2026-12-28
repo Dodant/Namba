@@ -79,8 +79,8 @@ holds the three hooks every page repeats -- `useUrlFilters`, `useAction` and
 `useQueue` -- and nothing else. `src/admin/ui.tsx` is the panel's *shapes*:
 `Head`, `Table`, `Row`, `Loading`, `Badge`, `Hash`, `When`, `Empty`, `Fail`,
 `Pager`, `NoteField`, `Confirm`, `Drawer` -- none of which knows what an entry
-is. `src/admin/sheet.tsx` is the two components that do: `EntrySheet` and
-`StatusActions`. Put a hook in `state.ts`, a shape in `ui.tsx`, anything that
+is. `src/admin/sheet.tsx` is the four components that do: `EntrySheet`,
+`StatusActions`, `Remarks` and `RemarkDialog`. Put a hook in `state.ts`, a shape in `ui.tsx`, anything that
 knows the shape of a post in `sheet.tsx`; `useDialog` stays private inside
 `ui.tsx` because only `Confirm` and `Drawer` use it.
 
@@ -100,8 +100,8 @@ every link in the panel is wrong in one of them.
 - **`NAV` in `AdminApp.tsx` is the rail.** One list, so a page cannot exist
   without appearing in it or appear in it without existing. Add a page by adding
   a line and a `<Route>`, never a link to something unbuilt.
-- **Shareable list filters live in the URL.** The content, requests, reports
-  and log lists survive a reload, can be bookmarked, and can be sent to
+- **Shareable list filters live in the URL.** The content, comments, requests,
+  reports and log lists survive a reload, can be bookmarked, and can be sent to
   somebody -- which is what makes every dashboard card a link with its filter
   already applied, and what lets `Log`'s route be only a *default*: `/changes`
   starts at `kind=anon` and `/audit` at `kind=admin`, and either can be
@@ -143,6 +143,12 @@ every link in the panel is wrong in one of them.
   page with no search box it goes to `/content` and focuses that one. Its
   focus happens in an effect on the new pathname, not in a frame callback:
   React commits when it commits.
+- **`Remarks` in `sheet.tsx` is one subject's comments**, on the entry page,
+  in the entry sheet and in the Origins page's drawer. `pages/Comments.tsx` is
+  every comment on the wiki, newest first. Each comment carries its own Hide or
+  Put back, both lists ask through `RemarkDialog`, and hidden ones stay listed
+  with a badge (ADR-0036). A row there is keyed by `kind` and id, because the
+  two tables number their rows apart.
 - **A bulk status change is a loop over `setStatus`, not a route.** The audit
   log wants a row per entry regardless, so a batch route would save round
   trips and nothing else, and fifty concurrent ones against a single SQLite
@@ -1703,8 +1709,8 @@ with the five controls that change it — a reader who wants to say the number
 means something slightly different should not have to open the editor to say so.
 Nothing on the page rewrites or removes one: with no accounts a Remove button
 belongs to nobody, and unlike an entry a comment has no revision behind it, so
-the button would be the loss rather than the guard against it. If that ever
-needs answering, it is a delete *and* an undo, not a delete.
+the button would be the loss rather than the guard against it. Hiding one is an
+operator's, in the back office, where the same button is the undo.
 
 The exception is the recovery view in `PostPage`: when the post 404s but its
 revisions survive, `Restore` belongs there, because there is no edit form to

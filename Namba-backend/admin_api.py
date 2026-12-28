@@ -498,6 +498,8 @@ def stats(_=Depends(auth.require_admin), con=Depends(db.get_db)):
                                  WHERE status = 'PENDING'"""),
         "oldest_report": one("""SELECT MIN(created_at) FROM reports
                                 WHERE status = 'OPEN'"""),
+        "oldest_origin_flag": one("""SELECT MIN(created_at) FROM origin_flags
+                                     WHERE status = 'OPEN'"""),
         "edits_24h": one("""SELECT COUNT(*) FROM events
                             WHERE action IN ('EDIT', 'RESTORE', 'ORIGIN_EDIT', 'ORIGIN_REVERT')
                               AND at > ?""",
@@ -517,7 +519,7 @@ def stats(_=Depends(auth.require_admin), con=Depends(db.get_db)):
         # reads either.
         "errors_24h": one("""SELECT COUNT(*) FROM events
                              WHERE action = 'ERROR' AND at > ?""", _since(24 * 60)),
-        "comments": one("SELECT COUNT(*) FROM comments"),
+        "comments": one("SELECT COUNT(*) FROM comments WHERE status = 'ACTIVE'"),
     }
 
 
@@ -859,6 +861,84 @@ def set_post_status(
     return {"id": post_id, "status": body.status, "was": was["status"]}
 
 
+# --- comments -----------------------------------------------------------
+@router.get("/comments")
+def list_all_comments(
+    q: Optional[str] = None,
+    status: str = "ALL",
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    _=Depends(auth.require_admin),
+    con=Depends(db.get_db),
+):
+    """Every remark on the wiki, newest first, hidden ones included.
+
+    Both tables in one list, each row with what it was said beside. `kind` says
+    which table an id is from, since the two number their rows apart.
+    """
+    where, args = [], []
+    q = db.nfc(q)
+    if status != "ALL":
+        if status not in ("ACTIVE", "HIDDEN"):
+            raise HTTPException(422, "status must be ALL, ACTIVE or HIDDEN")
+        where.append("status = ?")
+        args.append(status)
+    if q:
+        where.append(f"(body LIKE ? ESCAPE '{db.LIKE_ESC}' OR author LIKE ? ESCAPE '{db.LIKE_ESC}')")
+        args += [db.like(q)] * 2
+    sql = f"""SELECT * FROM (
+                SELECT 'post' AS kind, c.id, c.post_id AS parent_id, c.author, c.body,
+                       c.created_at, c.status, p.value, p.title, NULL AS name, NULL AS origin,
+                       p.status AS parent_status
+                FROM comments c JOIN posts p ON p.id = c.post_id
+                UNION ALL
+                SELECT 'origin', c.id, c.origin_id, c.author, c.body,
+                       c.created_at, c.status, NULL, NULL, o.name, o.origin, o.status
+                FROM origin_comments c JOIN origins o ON o.id = c.origin_id)
+              {"WHERE " + " AND ".join(where) if where else ""}
+              ORDER BY created_at DESC, kind, id DESC"""
+    return _page(con, sql, tuple(args), limit, offset)
+
+
+class CommentStatusIn(Text):
+    status: Literal["ACTIVE", "HIDDEN"]
+    note: str = Field(default="", max_length=1000)
+
+
+def _set_comment_status(con, table, target, comment_id, body, request, who):
+    """Take one remark off the wiki, or put it back: the route is its own undo.
+
+    The event is about the entry or link it was said beside, as COMMENT is, so
+    it lands in that one's log. The words stay out of `meta`: a purge cannot
+    follow them there.
+    """
+    with db.writing(con):
+        was = con.execute(f"SELECT {target}_id AS parent, status FROM {table} WHERE id = ?",
+                          (comment_id,)).fetchone()
+        if was is None:
+            raise HTTPException(404, "no such comment")
+        if was["status"] == body.status:
+            raise HTTPException(409, f"already {body.status}")
+        con.execute(f"UPDATE {table} SET status = ? WHERE id = ?", (body.status, comment_id))
+        events.record(con, "COMMENT_HIDE" if body.status == "HIDDEN" else "COMMENT_RESTORE",
+                      client=events.client_of(request), admin_id=who["id"],
+                      target_type=target, target_id=was["parent"],
+                      comment=comment_id, note=body.note.strip())
+    return {"id": comment_id, "status": body.status, "was": was["status"]}
+
+
+@router.post("/comments/{comment_id}/status")
+def set_comment_status(comment_id: int, body: CommentStatusIn, request: Request,
+                       who=Depends(auth.require_admin), con=Depends(db.get_db)):
+    return _set_comment_status(con, "comments", "post", comment_id, body, request, who)
+
+
+@router.post("/origin-comments/{comment_id}/status")
+def set_origin_comment_status(comment_id: int, body: CommentStatusIn, request: Request,
+                              who=Depends(auth.require_admin), con=Depends(db.get_db)):
+    return _set_comment_status(con, "origin_comments", "origin", comment_id, body, request, who)
+
+
 # --- origins ------------------------------------------------------------
 @router.get("/origins")
 def list_all_origins(
@@ -885,7 +965,9 @@ def list_all_origins(
         args += [db.like(q)] * 3
     # flagged links first, since those are the ones somebody is waiting on
     sql = f"""SELECT o.*, (SELECT COUNT(*) FROM origin_flags f
-                           WHERE f.origin_id = o.id AND f.status = 'OPEN') AS flags
+                           WHERE f.origin_id = o.id AND f.status = 'OPEN') AS flags,
+                     (SELECT COUNT(*) FROM origin_comments c
+                      WHERE c.origin_id = o.id) AS comments
               FROM origins o
               {"WHERE " + " AND ".join(where) if where else ""}
               ORDER BY flags > 0 DESC, id DESC"""
@@ -897,6 +979,13 @@ def origin_flags(origin_id: int, _=Depends(auth.require_admin), con=Depends(db.g
     """Every report and removal request filed against one link, newest first."""
     return [dict(r) for r in con.execute(
         "SELECT * FROM origin_flags WHERE origin_id = ? ORDER BY id DESC", (origin_id,))]
+
+
+@router.get("/origins/{origin_id}/comments")
+def origin_comments(origin_id: int, _=Depends(auth.require_admin), con=Depends(db.get_db)):
+    """Everything said beside one link, hidden remarks included, newest first."""
+    return [dict(r) for r in con.execute(
+        "SELECT * FROM origin_comments WHERE origin_id = ? ORDER BY id DESC", (origin_id,))]
 
 
 @router.post("/origins/{origin_id}/flags/close")

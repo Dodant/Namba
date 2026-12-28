@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { errorText, FORMATS, tagLabel, type Format } from '../../api'
 import { fmtDate, showValue } from '../../format'
 import { ACTION_LABEL, adm, type Diff, type FullPost, type Rev } from '../api'
-import { StatusActions } from '../sheet'
+import { Remarks, StatusActions } from '../sheet'
 import { useAction } from '../state'
 import { Badge, Confirm, Empty, Fail, Hash, NoteField, Table, When } from '../ui'
 
@@ -399,13 +399,7 @@ export default function Entry() {
           <section className="stat-group">
             <h2>Comments</h2>
             {post.comments.length ? (
-              post.comments.map((c) => (
-                <div className="note" key={c.id}>
-                  <b>{c.author}</b>
-                  <p>{c.body}</p>
-                  <span className="hash">{fmtDate(c.created_at)}</span>
-                </div>
-              ))
+              <Remarks rows={post.comments} onDone={load} />
             ) : (
               <Empty>Nothing said.</Empty>
             )}

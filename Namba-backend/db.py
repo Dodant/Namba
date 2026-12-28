@@ -120,7 +120,8 @@ CREATE TABLE IF NOT EXISTS comments (
   post_id    INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
   author     TEXT NOT NULL DEFAULT 'anonymous',
   body       TEXT NOT NULL,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'ACTIVE'        -- ACTIVE | HIDDEN, an operator's
 );
 CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id, id DESC);
 
@@ -382,7 +383,8 @@ CREATE TABLE IF NOT EXISTS origin_comments (
   origin_id  INTEGER NOT NULL REFERENCES origins(id) ON DELETE CASCADE,
   author     TEXT NOT NULL,
   body       TEXT NOT NULL,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'ACTIVE'        -- as on comments
 );
 CREATE INDEX IF NOT EXISTS idx_origin_comments ON origin_comments(origin_id, id DESC);
 -- A report or a removal request about a link. One table where posts have two:
@@ -748,6 +750,15 @@ def _entry_views(con):
     """, (ENTRY_VIEW_GAP,))
 
 
+def _comment_status_columns(con):
+    """`status` on both comment tables. ACTIVE on every existing row: a schema
+    change hides nothing."""
+    for table in ("comments", "origin_comments"):
+        have = {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
+        if "status" not in have:
+            con.execute(f"ALTER TABLE {table} ADD COLUMN status TEXT NOT NULL DEFAULT 'ACTIVE'")
+
+
 # In order, and append-only: a step's number is what a database records as
 # having been done, so inserting one in the middle re-runs the wrong thing
 # somewhere. Two of the six are data passes over every row of six tables,
@@ -774,6 +785,7 @@ MIGRATIONS = (
     _origin_edited_by_column,
     _origin_image_columns,
     _entry_views,
+    _comment_status_columns,
 )
 
 

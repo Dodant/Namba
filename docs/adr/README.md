@@ -48,3 +48,4 @@ the rule it introduces.
 | [0033](0033-every-number-draws-its-own-card.md) | Entries and value pages draw their own share card | accepted | 2026-11-05 |
 | [0034](0034-an-origin-is-a-link-not-a-chain.md) | An origin is one link, and a chain is never stored | accepted | 2026-11-24 |
 | [0035](0035-wiki-page-views-and-entry-totals.md) | Wiki page views and cumulative entry totals | accepted | 2026-12-28 |
+| [0036](0036-an-operator-hides-a-comment.md) | An operator hides a comment; nobody removes one | accepted | 2026-12-28 |

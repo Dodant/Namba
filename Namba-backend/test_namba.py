@@ -2098,6 +2098,22 @@ def test_admin_content_and_dashboard():
     assert asset["size"] > 0 and asset["ms"] >= asset["headers_ms"]
     assert missing["status"] == 404 and missing["route"].startswith("/api/posts/")
 
+    # the container's own probe is not traffic; it takes both halves to be one
+    def recorded():
+        return ops.get("/api/admin/operations").json()["until"]
+    probe = {"user-agent": "Python-urllib/3.13"}
+    local = TestClient(main.app, client=("127.0.0.1", 50000))
+    before = recorded()
+    local.get("/api/tags", headers=probe)
+    assert recorded() == before, "a health check was recorded as a request"
+    local.get("/api/tags")
+    c.get("/api/tags", headers=probe)
+    assert recorded() == before + 2, "a real request was taken for a health check"
+    # both halves can be forged, so looking like the probe hides nothing else
+    local.get("/api/admin/stats", headers=probe)
+    local.post("/api/tags", headers=probe)
+    assert recorded() == before + 4, "a forged health check hid a refused request"
+
     p = c.post("/api/posts", json={
         "value": "1969", "title": "Moon landing", "body": "One small step.\nTwo.",
         "tags": ["space"], "author": "armstrong"}).json()
@@ -2346,13 +2362,14 @@ def test_admin_content_and_dashboard():
     assert st["edits_24h"] >= 1 and st["writes_1h"] >= 1
     assert set(st) == {"numbers", "entries", "hidden", "created_today",
                        "edited_today", "requests_pending", "reports_open", "origin_flags_open",
-                       "oldest_request", "oldest_report",
+                       "oldest_request", "oldest_report", "oldest_origin_flag",
                        "edits_24h", "writes_1h", "errors_24h", "blocked",
                        "comments"}, st
     # the two ages are NULL rather than 0 when nothing is waiting, because the
     # dashboard says "nothing waiting" and not "waiting since never"
     assert (st["oldest_report"] is None) == (st["reports_open"] == 0), st
     assert (st["oldest_request"] is None) == (st["requests_pending"] == 0), st
+    assert (st["oldest_origin_flag"] is None) == (st["origin_flags_open"] == 0), st
 
     # activity and the audit log are the same rows read two ways
     both = ops.get("/api/admin/activity").json()
@@ -3851,6 +3868,100 @@ def test_comments():
                     "post_tags": 0}, left
 
 
+def test_an_operator_hides_a_comment():
+    """One remark comes off the wiki and goes back, beside an entry and beside
+    a link, and nobody but an operator can do either."""
+    c, ops = TestClient(main.app), _operator(TestClient(main.app))
+    pid = c.post("/api/posts", json={"value": "452", "title": "One past"}).json()["id"]
+    oid = c.post("/api/origins", json={"name": "hc-name", "origin": "hc-origin",
+                                       "body": "a story", "author": "ada"}).json()["id"]
+    for kind, parent, route in (("posts", pid, "comments"),
+                                ("origins", oid, "origin-comments")):
+        talk = f"/api/{kind}/{parent}/comments"
+        c.post(talk, json={"body": "stays", "author": "ada"})
+        bad = c.post(talk, json={"body": "buy pills", "author": "bot"}).json()[0]
+        assert set(bad) == {"id", "author", "body", "created_at"}, bad
+        url = f"/api/admin/{route}/{bad['id']}/status"
+
+        def set_to(status, who=ops):
+            return who.post(url, json={"status": status, "note": "an advert"})
+
+        def public():
+            return [x["body"] for x in c.get(talk).json()]
+
+        def seen():
+            got = ops.get(f"/api/admin/{kind}/{parent}" + ("/comments" if kind == "origins" else ""))
+            rows = got.json() if kind == "origins" else got.json()["comments"]
+            return [(x["body"], x["status"]) for x in rows]
+
+        assert set_to("HIDDEN", c).status_code == 401
+        assert set_to("DELETED").status_code == 422
+        assert set_to("ACTIVE").status_code == 409
+        assert set_to("HIDDEN").status_code == 200
+        assert public() == ["stays"], public()
+        # answered by the write as well as by the read
+        said = c.post(talk, json={"body": "new", "author": "ada"}).json()
+        assert [x["body"] for x in said] == ["new", "stays"], said
+        assert ("buy pills", "HIDDEN") in seen(), seen()
+        assert set_to("HIDDEN").status_code == 409
+        assert set_to("ACTIVE").status_code == 200
+        assert public() == ["new", "buy pills", "stays"], public()
+        assert ops.post(f"/api/admin/{route}/999999/status",
+                        json={"status": "HIDDEN"}).status_code == 404
+
+        log = [e for e in _events() if e["target_id"] == parent
+               and e["target_type"] == kind[:-1] and e["admin_id"]]
+        assert sorted(e["action"] for e in log) == ["COMMENT_HIDE", "COMMENT_RESTORE"], log
+        assert not any("pills" in (e["meta"] or "") for e in log), "the words are in the log"
+    row = next(o for o in ops.get("/api/admin/origins", params={"q": "hc-name"}).json()["rows"])
+    assert row["comments"] == 3, row
+
+
+def test_every_comment_is_in_one_list():
+    """Remarks from both tables, newest first, each saying what it is beside."""
+    c, ops = TestClient(main.app), _operator(TestClient(main.app))
+    pid = c.post("/api/posts", json={"value": "453", "title": "Two past"}).json()["id"]
+    oid = c.post("/api/origins", json={"name": "ec-name", "origin": "ec-origin",
+                                       "body": "a story", "author": "ada"}).json()["id"]
+    ids = {}
+    for kind, parent in (("posts", pid), ("origins", oid)):
+        for body in ("zq first", "zq 100%"):
+            ids[kind, body] = c.post(f"/api/{kind}/{parent}/comments",
+                                     json={"body": body, "author": "zed"}).json()[0]["id"]
+    con = db.connect()
+    with con:  # one second for all four otherwise; the link's come out newest
+        con.execute("UPDATE comments SET created_at = '2020-01-01T00:00:00Z' WHERE post_id = ?", (pid,))
+        con.execute("UPDATE origin_comments SET created_at = '2020-01-02T00:00:00Z' WHERE origin_id = ?", (oid,))
+    con.close()
+
+    def listed(**p):
+        got = ops.get("/api/admin/comments", params=p)
+        assert got.status_code == 200, got.text
+        return got.json()
+
+    assert c.get("/api/admin/comments").status_code == 401
+    assert ops.get("/api/admin/comments", params={"status": "DELETED"}).status_code == 422
+    got = listed(q="zq")
+    assert got["total"] == 4, got
+    assert [(r["kind"], r["body"]) for r in got["rows"]] == [
+        ("origin", "zq 100%"), ("origin", "zq first"),
+        ("post", "zq 100%"), ("post", "zq first")], got
+    link, entry = got["rows"][0], got["rows"][2]
+    assert (link["parent_id"], link["name"], link["origin"]) == (oid, "ec-name", "ec-origin"), link
+    assert (entry["parent_id"], entry["value"], entry["title"]) == (pid, "453", "Two past"), entry
+    assert listed(q="zed")["total"] == 4, "a nickname is searched too"
+    assert listed(q="100%")["total"] == 2, "% is a character, not a wildcard"
+    assert [r["body"] for r in listed(q="zq", limit=1, offset=3)["rows"]] == ["zq first"]
+
+    ops.post(f"/api/admin/comments/{ids['posts', 'zq first']}/status", json={"status": "HIDDEN"})
+    assert [(r["kind"], r["body"]) for r in listed(q="zq", status="HIDDEN")["rows"]] == [
+        ("post", "zq first")]
+    assert listed(q="zq", status="ACTIVE")["total"] == 3
+    ops.post(f"/api/admin/posts/{pid}/status", json={"status": "HIDDEN"})
+    assert [r["parent_status"] for r in listed(q="zq")["rows"]] == [
+        "ACTIVE", "ACTIVE", "HIDDEN", "HIDDEN"]
+
+
 def test_purge_takes_the_words_that_asked_for_it():
     """A removal request restates what it wants removed -- the number, the
     address, the name -- so `purge` blanks the two free-text columns and keeps
@@ -4468,6 +4579,18 @@ def test_the_schema_moves_forward_once():
             "SELECT in_memoriam FROM posts WHERE id = 1").fetchone()[0] == 1, \
             "the rename dropped the flag the row was carrying"
         assert con.execute("PRAGMA user_version").fetchone()[0] == latest
+
+        # a remark made before one could be hidden is still on the wiki
+        with con:
+            con.execute("ALTER TABLE comments DROP COLUMN status")
+            con.execute("ALTER TABLE origin_comments DROP COLUMN status")
+            con.execute("INSERT INTO comments (post_id, body, created_at) VALUES (1, 'x', ?)",
+                        (db.now(),))
+            con.execute("PRAGMA user_version = %d"
+                        % db.MIGRATIONS.index(db._comment_status_columns))
+        db.init()
+        assert con.execute("SELECT status FROM comments").fetchone()[0] == "ACTIVE"
+        assert "status" in {r["name"] for r in con.execute("PRAGMA table_info(origin_comments)")}
         con.close()
     finally:
         db.DB_PATH = was
@@ -5132,7 +5255,7 @@ def test_entry_views():
 
         with con:
             con.execute("ALTER TABLE posts DROP COLUMN views")
-            con.execute(f"PRAGMA user_version = {len(db.MIGRATIONS)-1}")
+            con.execute(f"PRAGMA user_version = {db.MIGRATIONS.index(db._entry_views)}")
             con.executemany("""INSERT INTO posts(id,value,format,title,created_at,updated_at)
                                VALUES (?, '1', 'INTEGER', 'Example', ?, ?)""",
                             [(i, ago(160), ago(160)) for i in (1, 2)])

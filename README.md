@@ -231,7 +231,8 @@ everything else. A remark deliberately does not bump the entry up the Recent
 feed, because it is not a rewrite. There is no edit and no delete on one: with
 no accounts a Remove button belongs to nobody, and unlike an entry a comment has
 no revision behind it, so the button would be the loss rather than the guard
-against it. They hide with the entry and come back with it, and a purge takes
+against it. An operator can hide a single comment from the back office and put it
+back. Comments also hide with the entry and come back with it, and a purge takes
 them along.
 
 ### Entry views
@@ -364,7 +365,8 @@ table.
 | Dashboard | where the wiki is, what happened today, what is waiting |
 | All content | entries across all statuses, cumulative views and the Most viewed sort |
 | Origins | origin links and their moderation queue |
-| One entry | the body as source, every revision, a diff between any two, hide / remove / revert |
+| Comments | every comment, on entries and origin links alike, newest first, each with its own hide |
+| One entry | the body as source, every revision, a diff between any two, hide / remove / revert, and each comment with its own hide |
 | Recent changes | public contributions recorded in the event log |
 | Delete requests | the queue; approve or reject, with the reason kept |
 | Reports | grouped per entry, with each reporter's hashes |
@@ -420,6 +422,7 @@ Refresh includes newer requests. **Security → Security events** lists only
 HTTP history lives in a separate SQLite file beside the wiki database
 (`NAMBA_DB` with `.requests` appended). It survives restarts on the persistent
 volume. Each write trims it to the latest 20,000 requests within seven days.
+The container's own successful health checks are left out, or they would fill most of that.
 This file contains route templates, timestamps, methods, response status,
 timings, byte counts and cache policy. It is excluded from wiki backups.
 

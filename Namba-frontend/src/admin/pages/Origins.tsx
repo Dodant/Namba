@@ -1,12 +1,31 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { errorText, POST_STATUSES } from '../../api'
-import { adm, type OriginFlag, type OriginRow, type Page } from '../api'
+import { adm, type OriginFlag, type OriginRow, type Page, type Remark } from '../api'
+import { Remarks } from '../sheet'
 import { useAction, useUrlFilters } from '../state'
-import { Badge, Confirm, Empty, Fail, Head, Loading, NoteField, Pager, Table, When } from '../ui'
+import { Badge, Confirm, Drawer, Empty, Fail, Head, Loading, NoteField, Pager, Table, When } from '../ui'
 
 const PER = 50
 
-const COLS = ['Name', 'Came from', 'Story', 'By', 'When', 'Status', 'Flags', '']
+const COLS = ['Name', 'Came from', 'Story', 'By', 'When', 'Status', 'Comments', 'Flags', '']
+
+/** What was said beside one link. Mounted per link, so an answer that lands
+    after the drawer closed is nobody's. */
+function Talk({ id }: { id: number }) {
+  const [rows, setRows] = useState<Remark[] | null>(null)
+  const [err, setErr] = useState('')
+  const load = useCallback(() => {
+    setErr('')
+    adm.originComments(id).then(setRows, (e) => setErr(errorText(e)))
+  }, [id])
+  useEffect(load, [load])
+  return (
+    <>
+      <Fail msg={err} onRetry={load} />
+      {rows ? <Remarks rows={rows} origin onDone={load} /> : !err && <Empty>Loading…</Empty>}
+    </>
+  )
+}
 
 /** Every link on the Origins tab, hidden ones included.
 
@@ -14,7 +33,7 @@ const COLS = ['Name', 'Came from', 'Story', 'By', 'When', 'Status', 'Flags', '']
     meet, so hiding one cuts the chain there and takes nothing else with it.
     The story is shown whole and as typed, for the reason an entry's body is
     shown as source -- judging one is reading what a stranger wrote. */
-export default function Origins() {
+export default function Origins({ onChange }: { onChange: () => void }) {
   const { get, set, offset } = useUrlFilters()
   const q = get('q')
   const status = get('status', 'ALL')
@@ -31,6 +50,7 @@ export default function Origins() {
   // the link whose flags are open in the dialog, and the flags once they arrive
   const [flagged, setFlagged] = useState<OriginRow | null>(null)
   const [flags, setFlags] = useState<OriginFlag[]>([])
+  const [talk, setTalk] = useState<OriginRow | null>(null)
 
   function readFlags(o: OriginRow) {
     setSaid('')
@@ -46,6 +66,7 @@ export default function Origins() {
       setFlagged(null)
       setNote('')
       load()
+      onChange()
     })
   }
 
@@ -143,6 +164,14 @@ export default function Origins() {
                 <td className="tight"><When at={o.created_at} /></td>
                 <td className="tight"><Badge>{o.status}</Badge></td>
                 <td className="tight">
+                  {o.comments > 0 && (
+                    <button className="btn small" onClick={() => setTalk(o)}
+                            aria-label={`Read ${o.comments} comments on ${o.name}`}>
+                      {o.comments}
+                    </button>
+                  )}
+                </td>
+                <td className="tight">
                   {o.flags > 0 && (
                     <button className="btn small" onClick={() => readFlags(o)}>{o.flags} open</button>
                   )}
@@ -184,6 +213,14 @@ export default function Origins() {
       ) : (
         <Empty>{q || status !== 'ALL' ? 'Nothing matches.' : 'Nobody has filed an origin yet.'}</Empty>
       )}
+
+      <Drawer
+        open={!!talk}
+        title={talk ? `${talk.name} ← ${talk.origin}` : ''}
+        onClose={() => setTalk(null)}
+      >
+        {talk && <Talk key={talk.id} id={talk.id} />}
+      </Drawer>
 
       <Confirm
         open={!!ask}

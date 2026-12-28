@@ -9,11 +9,12 @@ const PER = 60
 
 const COLS = ['When', 'Who', 'Did', 'To', 'From']
 
-/* An operator's own decisions carry these five prefixes and a visitor's write
-   carries none of them, which is the same split `kind` makes on `admin_id` --
+/* An operator's own decisions match this and a visitor's write does not, which is the same split `kind` makes on `admin_id` --
    so the two lists in the dropdown agree with the filter beside them instead
-   of offering EDIT under Operators, where it can never match. */
-const OPERATOR_ACTION = /^(ADMIN|CONTENT|REQUEST|REPORT|CLIENT)_/
+   of offering EDIT under Operators, where it can never match. ORIGIN_ is spelled
+   out because visitors share that prefix: ORIGIN_EDIT, _FLAG and _REVERT are theirs. */
+const OPERATOR_ACTION =
+  /^(ADMIN|CONTENT|COMMENT|REQUEST|REPORT|CLIENT)_|^ORIGIN_(FLAGS_CLOSE|RENAME|HIDE|DELETE|RESTORE)$/
 
 const WINDOWS = [
   { hours: '', label: 'All time' },

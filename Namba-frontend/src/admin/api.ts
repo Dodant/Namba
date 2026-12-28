@@ -32,6 +32,7 @@ export type Stats = {
       nobody is minding. */
   oldest_request: string | null
   oldest_report: string | null
+  oldest_origin_flag: string | null
   edits_24h: number
   writes_1h: number
   errors_24h: number
@@ -142,11 +143,21 @@ export type Comment = {
   created_at: string
 }
 
+/** A comment as an operator reads it: hidden ones come too, and say so. */
+export type Remark = Comment & { status: 'ACTIVE' | 'HIDDEN' }
+
+/** A remark in the list of all of them, with what it was said beside: an
+    entry's `value` and `title`, or a link's `name` and `origin`. */
+export type RemarkRow = Remark & { parent_id: number; parent_status: PostStatus } & (
+  | { kind: 'post'; value: string; title: string }
+  | { kind: 'origin'; name: string; origin: string }
+)
+
 /** The entry as only an operator sees it: whatever its status, with everything
     hanging off it. The one read in the codebase that passes hidden=True. */
 export type FullPost = Post & {
   status: PostStatus
-  comments: Comment[]
+  comments: Remark[]
   reports: Report[]
   requests: Request[]
   revision_count: number
@@ -252,7 +263,7 @@ export type Abuse = {
 
 /** A link as an operator reads it: the public shape plus what was decided. */
 /** `flags` is the open reports and removal requests on the link, together. */
-export type OriginRow = Origin & { status: PostStatus; flags: number }
+export type OriginRow = Origin & { status: PostStatus; flags: number; comments: number }
 export type OriginFlag = {
   id: number
   kind: 'report' | 'remove'
@@ -414,6 +425,17 @@ export const adm = {
       `/api/admin/origins/${id}/names`, json('POST', { name, origin, note }),
     ),
 
+  comments: (p: Params = {}) => req<Page<RemarkRow>>(`/api/admin/comments${qs(p)}`),
+
+  originComments: (id: number) => req<Remark[]>(`/api/admin/origins/${id}/comments`),
+
+  /** Hide one comment or put it back. The two tables number their rows apart,
+      so which one it is in has to be said. */
+  setCommentStatus: (id: number, status: Remark['status'], note: string, origin = false) =>
+    req<{ id: number; status: string; was: string }>(
+      `/api/admin/${origin ? 'origin-comments' : 'comments'}/${id}/status`,
+      json('POST', { status, note })),
+
   originFlags: (id: number) => req<OriginFlag[]>(`/api/admin/origins/${id}/flags`),
 
   /** Closes every open flag on the link and does nothing to the link. */
@@ -497,6 +519,8 @@ export const ACTION_LABEL: Record<string, string> = {
   REQUEST_REJECT: 'rejected a removal',
   REPORT_RESOLVE: 'resolved reports',
   REPORT_IGNORE: 'dismissed reports',
+  COMMENT_HIDE: 'hid a comment',
+  COMMENT_RESTORE: 'put a comment back',
   CLIENT_BLOCK: 'blocked a client',
   CLIENT_UNBLOCK: 'lifted a block',
   /* Not a decision by anybody -- the server fell over. It is in this list

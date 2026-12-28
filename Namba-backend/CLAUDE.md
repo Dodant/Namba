@@ -905,11 +905,15 @@ there. The operator's half has a login, and the notes above are the whole of it.
   `TAGS_PER_POST` (2). Those two numbers are the row in the root `CLAUDE.md`
   that is hand-copied into `api.ts`; the vocabulary is not.
 - Comments: `COMMENT_MAX` (300) on the body, 40 on the nickname, blank refused,
-  and the write limiter above. That is the whole moderation story — there is no
-  edit and no delete, deliberately: with no accounts a Remove button belongs to
-  nobody, so it is one stranger's button over everyone's words, and a comment has
-  no revision to fall back to. If spam ever needs answering, the next step is a
-  delete plus something to undo it, not a delete on its own.
+  and the write limiter above. The public API has no edit and no delete,
+  deliberately: with no accounts a Remove button belongs to nobody, so it is one
+  stranger's button over everyone's words, and a comment has no revision to fall
+  back to. Moderation is `status` on the row, set by
+  `POST /api/admin/comments/{id}/status` or `/origin-comments/{id}/status`, each
+  its own undo. `GET /api/admin/comments` lists both tables together, newest
+  first, and `kind` says which one an id is from. Every public read of either table carries `LIVE`. The
+  `COMMENT_HIDE` event is about the entry or link, with the comment's id in
+  `meta` and never its words (ADR-0036).
 - Write rate limit is a per-process in-memory dict, 20 a minute per IP *hash*.
   Run one worker to keep that limit consistent. Page view reports use a
   separate bucket (`_view_hits`, 120 per minute per IP hash). Past
