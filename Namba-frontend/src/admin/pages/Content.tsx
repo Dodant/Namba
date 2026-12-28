@@ -11,13 +11,14 @@ import {
 
 const PER = 50
 
-/* Which column, and which way it means. Only four, and none of them is
+/* Which column, and which way it means. None of them is
    "sort by anything you click": a title sorted alphabetically answers no
    question an operator has, and a column head that sorts is a promise that it
    is worth sorting by. */
 const SORTS = [
   { key: 'updated', label: 'Last touched' },
   { key: 'created', label: 'Newest' },
+  { key: 'views', label: 'Most viewed' },
   { key: 'reports', label: 'Most flagged' },
   { key: 'number', label: 'By number' },
 ]
@@ -37,7 +38,7 @@ const BULK: { to: PostStatus; label: string; danger: boolean; says: string }[] =
       + 'was attached to it.' },
 ]
 
-const COLS = ['', 'Number', 'Title', 'Status', 'Written by', 'Touched', 'Flags']
+const COLS = ['', 'Number', 'Title', 'Status', 'Written by', 'Touched', 'Views', 'Flags']
 
 /** Every entry on the wiki, hidden ones included -- the one list in the whole
     codebase that does not filter on status, which is the point of it.
@@ -285,6 +286,9 @@ export default function Content() {
                 </td>
                 <td className="tight">
                   <When at={r.updated_at} />
+                </td>
+                <td className="tight right num">
+                  {r.views.toLocaleString()}
                 </td>
                 <td className="tight right num">
                   {/* Two counts in one column, and the letters say which: a

@@ -137,6 +137,7 @@ export type Post = {
   /** what this entry's own title and body are written in. Free-form, like a
       translation's label, and null on everything written before it existed. */
   lang: string | null
+  views: number
   likes: number
   /** Always 'ACTIVE' on anything a reader can fetch — a hidden entry leaves
       every public read. It comes down the wire because the row does, and the

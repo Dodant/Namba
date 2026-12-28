@@ -635,6 +635,7 @@ function Footer({ lang, onLang }: { lang: string; onLang: (v: string) => void })
 // Path changes only. Avoid duplicate effects in StrictMode and never send
 // search terms, hash fragments, or a full referring URL.
 function usePageViews() {
+  const [entry, setEntry] = useState<{ path: string; views: number } | null>(null)
   const { pathname } = useLocation()
   const last = useRef<string | null>(null)
   useEffect(() => {
@@ -645,12 +646,16 @@ function usePageViews() {
       method: 'POST', keepalive: true, referrerPolicy: 'no-referrer',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ path: pathname, source, touch_mac: navigator.maxTouchPoints > 1 }),
+    }).then(response => {
+      const count = response.headers.get('X-Entry-Views')
+      if (count !== null && last.current === pathname) setEntry({ path: pathname, views: Number(count) })
     }).catch(() => { /* Analytics must never interrupt reading. */ })
   }, [pathname])
+  return entry?.path === pathname ? entry.views : undefined
 }
 
 function Wiki() {
-  usePageViews()
+  const entryViews = usePageViews()
   /* Content preference is held here because list pages refetch when it changes.
      Interface locale lives in UiProvider and never enters an API request. */
   const [lang, setLang] = useState(contentLanguage.get)
@@ -675,7 +680,7 @@ function Wiki() {
             <Route path="/t/:tag" element={<Browse mode="tag" lang={lang} />} />
             <Route path="/search" element={<Browse mode="search" lang={lang} />} />
             <Route path="/random" element={<Random />} />
-            <Route path="/p/:id" element={<PostPage contentLang={lang} />} />
+            <Route path="/p/:id" element={<PostPage contentLang={lang} entryViews={entryViews} />} />
             <Route path="/p/:id/edit" element={<PostForm />} />
             <Route path="/new" element={<PostForm />} />
             <Route path="/guide" element={<Guide />} />

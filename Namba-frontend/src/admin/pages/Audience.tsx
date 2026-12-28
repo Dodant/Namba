@@ -116,9 +116,11 @@ export default function Audience({ tab }: { tab: string }) {
   return <div className="page web">
     <Head title="Analytics" tally={data && data.active + ' active in the last 5 min'}>
       <Link className="btn" to="/ops/monitoring">Origin requests</Link>
-      <select aria-label="Period" value={days} onChange={e => set({ days: e.target.value })}>
-        {[7, 14, 30].map(n => <option key={n} value={n}>Last {n} days</option>)}
-      </select>
+      <div className="web-period">
+        <select className="btn" aria-label="Period" value={days} onChange={e => set({ days: e.target.value })}>
+          {[7, 14, 30].map(n => <option key={n} value={n}>Last {n} days</option>)}
+        </select>
+      </div>
       <button className="btn" onClick={retry}>Refresh</button>
     </Head>
     <OperationsTabs section="analytics" active={tab} />

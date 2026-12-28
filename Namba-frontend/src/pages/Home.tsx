@@ -9,6 +9,7 @@ import {
   showDateWithYear, showValue, todayMonthDay,
 } from '../format'
 import { Like } from '../components/PostCard'
+import { Views } from '../components/Views'
 import { useAsync } from '../useAsync'
 import { useUi, type Messages } from '../uiLocale'
 
@@ -128,6 +129,7 @@ function Feed({ lang }: { lang: string }) {
                   · {m.common.edited(fmtDate(p.updated_at, locale), p.edited_by)}
                 </span>
               )}
+              <Views count={p.views} />
               <span className="likes">
                 {p.in_memoriam ? '🕯' : '♥'} {fmtCount(p.likes, locale)}
               </span>

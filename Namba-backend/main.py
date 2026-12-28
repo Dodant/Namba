@@ -343,7 +343,9 @@ def page_view(body: web_analytics.View, request: Request, con=Depends(get_db)):
     who = events.client_of(request)
     _limit_hits(_view_hits, who["ip_hash"], 120)
     if not blocked(con, who):
-        web_analytics.record(con, request, body, who)
+        count = web_analytics.record(con, request, body, who)
+        if count is not None:
+            return Response(status_code=204, headers={"X-Entry-Views": str(count)})
     return Response(status_code=204)
 
 
@@ -864,6 +866,7 @@ def list_posts(
         # MAX() -- and the card already says "edited" when the two differ.
         "recent": "p.updated_at DESC, p.id DESC",
         "top": "p.likes DESC, p.id DESC",
+        "views": "p.views DESC, p.id DESC",
         "number": "p.sort_key IS NULL, p.sort_key, p.value, p.id",
         # for "show me anything" -- pair it with limit=1. RANDOM() sorts the
         # whole matched set, which is fine at this size and stays honest about

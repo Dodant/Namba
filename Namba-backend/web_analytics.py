@@ -10,7 +10,7 @@ from pydantic import Field
 
 import db
 import events
-from store import Text
+from store import LIVE, Text
 
 
 class View(Text):
@@ -90,11 +90,28 @@ def record(con, request, view, who):
     region = country(request.client.host) if request.client else "Unknown"
     now = datetime.now(timezone.utc)
     cutoff = (now - timedelta(days=60)).date().isoformat()
+    at = now.isoformat(timespec="seconds")
+    entry = re.fullmatch(r"/p/([1-9][0-9]{0,18})", route)
+    count = None
     with con:
+        # Acquire the SQLite write lock before testing for repeat visits.
         con.execute("DELETE FROM web_views WHERE at < ?", (cutoff,))
+        if entry:
+            since = (now - timedelta(seconds=db.ENTRY_VIEW_GAP)).isoformat(timespec="seconds")
+            post_id = entry[1]
+            row = con.execute("SELECT views, created_at FROM posts WHERE id=? AND status=?",
+                              (post_id, LIVE)).fetchone()
+            if row:
+                count = row["views"]
+                if not con.execute("""SELECT 1 FROM web_views
+                                      WHERE page=? AND visitor=? AND at>? AND at>=? LIMIT 1""",
+                                   (route, visitor, since, row["created_at"])).fetchone():
+                    con.execute("UPDATE posts SET views=views+1 WHERE id=?", (post_id,))
+                    count += 1
         con.execute("""INSERT INTO web_views(at, visitor, page, source, country, device, browser, os)
                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                    (db.now(), visitor, route, source, region, *dims))
+                    (at, visitor, route, source, region, *dims))
+    return count
 
 
 def _summary(con, start, end, daily=False):

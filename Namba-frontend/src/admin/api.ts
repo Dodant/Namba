@@ -104,6 +104,7 @@ export type Row = {
   status: PostStatus
   author: string
   edited_by: string | null
+  views: number
   likes: number
   created_at: string
   updated_at: string
