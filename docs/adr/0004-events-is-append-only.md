@@ -42,3 +42,9 @@ these rows and so does the dashboard's `writes_1h`; `kind=all` shows them.
   backslash in a title: `re.sub` read the title as a replacement string,
   raised on the group reference, and answered that page with a 500 that
   nothing recorded until somebody happened to type one.
+- 2026-12-28: `LOGIN_FAILED` rows. Only successful sign-ins were logged, so
+  somebody working through passwords left no trace. The row names the account by
+  id and never keeps the email as typed. `kind=anon`, `writes_1h` and the abuse
+  counts leave out both this and `ERROR` through one condition, `events.VISITOR`;
+  the abuse counts had been including crashes. Attempts past the limiter are not
+  logged, which caps what a stranger can append.

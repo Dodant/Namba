@@ -1926,6 +1926,17 @@ def test_admin_accounts():
                   ).json()["detail"] == "wrong email or password", \
         "the message told a stranger which addresses exist"
 
+    # each refusal is a row that says whose account and how far it got, with
+    # no word of what was typed; a refused sign-in is nobody's decision
+    def failed():
+        return [(json.loads(e["meta"])["why"], e["target_id"])
+                for e in _events(action="LOGIN_FAILED")]
+    me = _events(action="LOGIN_FAILED")[-2]["target_id"]
+    assert me and failed()[-3:] == [("enrollment", me), ("password", me), ("account", None)]
+    for e in _events(action="LOGIN_FAILED"):
+        assert e["admin_id"] is None and len(e["ip_hash"]) == 64
+        assert "nobody" not in str(e) and "wrong entirely" not in str(e) and email not in str(e)
+
     # Password success creates an opaque, short-lived challenge and still no
     # session. A wrong code cannot exchange it; a valid unused counter can.
     setup, at = _enroll_totp(email)
@@ -1946,6 +1957,7 @@ def test_admin_accounts():
     assert challenge_rows[-1]["token_hash"] == auth._token_hash(challenge)
     assert c.post("/api/admin/login/totp",
                   json={"challenge": challenge, "code": "000000"}).status_code == 401
+    assert failed()[-1] == ("code", me)
     code = auth.totp_code(setup["admin_id"], setup["generation"],
                           at=at + auth.TOTP_STEP)
     got = c.post("/api/admin/login/totp",
@@ -2431,7 +2443,7 @@ def test_admin_content_and_dashboard():
     assert set(st) == {"numbers", "entries", "hidden", "created_today",
                        "edited_today", "requests_pending", "reports_open", "origin_flags_open",
                        "oldest_request", "oldest_report", "oldest_origin_flag",
-                       "edits_24h", "writes_1h", "errors_24h", "blocked",
+                       "edits_24h", "writes_1h", "errors_24h", "failed_logins_24h", "blocked",
                        "comments"}, st
     # the two ages are NULL rather than 0 when nothing is waiting, because the
     # dashboard says "nothing waiting" and not "waiting since never"
@@ -2443,18 +2455,31 @@ def test_admin_content_and_dashboard():
     both = ops.get("/api/admin/activity").json()
     mine_only = ops.get("/api/admin/activity", params={"kind": "admin"}).json()
     anon = ops.get("/api/admin/activity", params={"kind": "anon"}).json()
-    # Three kinds now, not two: a visitor wrote, an operator decided, or the
-    # server fell over -- and the third has no admin_id either, so `anon` says
-    # so rather than filing a 500 as a change somebody made to the wiki.
+    # A visitor wrote, an operator decided, or neither: a crash and a refused
+    # sign-in have no admin_id, and `anon` leaves both out.
+    def crowd():
+        return [r["writes"] for r in
+                ops.get("/api/admin/abuse?least=1").json()["clients"]]
+    was, writes = ops.get("/api/admin/stats").json(), crowd()
+    auth._attempts.clear()
+    for _ in range(2):
+        cold.post("/api/admin/login", json={"email": "mod@namba.test", "password": "no"})
+    auth._attempts.clear()
+    st = ops.get("/api/admin/stats").json()
+    assert st["failed_logins_24h"] == was["failed_logins_24h"] + 2
+    assert st["writes_1h"] == was["writes_1h"], "a refused sign-in is not a write"
+    assert crowd() == writes, "a refused sign-in was counted as abuse of the wiki"
+    both = ops.get("/api/admin/activity").json()
+    assert both["rows"][0]["target_email"] == "mod@namba.test"
     con = db.connect()
     try:
         errors = con.execute(
-            "SELECT COUNT(*) FROM events WHERE action = 'ERROR'").fetchone()[0]
+            "SELECT COUNT(*) FROM events WHERE action IN ('ERROR', 'LOGIN_FAILED')").fetchone()[0]
     finally:
         con.close()
     assert both["total"] == mine_only["total"] + anon["total"] + errors
     assert all(r["admin_id"] and r["by"] for r in mine_only["rows"])
-    assert all(r["admin_id"] is None and r["action"] != "ERROR"
+    assert all(r["admin_id"] is None and r["action"] not in ("ERROR", "LOGIN_FAILED")
                for r in anon["rows"])
     assert ops.get("/api/admin/activity", params={"kind": "sideways"}
                    ).status_code == 422

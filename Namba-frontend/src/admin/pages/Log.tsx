@@ -16,6 +16,9 @@ const COLS = ['When', 'Who', 'Did', 'To', 'From']
 const OPERATOR_ACTION =
   /^(ADMIN|CONTENT|COMMENT|REQUEST|REPORT|CLIENT)_|^ORIGIN_(FLAGS_CLOSE|RENAME|HIDE|DELETE|RESTORE)$/
 
+/* Nobody's write and nobody's decision, so only Everything can list them. */
+const NEITHER = ['ERROR', 'LOGIN_FAILED']
+
 const WINDOWS = [
   { hours: '', label: 'All time' },
   { hours: '1', label: 'Last hour' },
@@ -35,8 +38,8 @@ const HINT = {
     + ' this page would be nothing else.',
   admin: 'Nothing in this codebase updates or deletes a row of it — an audit'
     + ' trail an operator can tidy is not one.',
-  all: 'All three kinds of row: a visitor wrote something, an operator decided'
-    + ' something, or the server fell over.',
+  all: 'Every kind of row: a visitor wrote something, an operator decided'
+    + ' something, the server fell over, or a sign-in here was refused.',
 }
 
 /** Recent changes and the audit log: the same rows read with two filters.
@@ -94,9 +97,8 @@ export default function Log({ kind: fallback }: { kind: 'anon' | 'admin' }) {
   }, [fallback])
 
   const verbs = Object.keys(ACTION_LABEL).filter((a) =>
-    kind === 'all' || a === 'ERROR'
-      ? true
-      : OPERATOR_ACTION.test(a) === (kind === 'admin'))
+    kind === 'all'
+      || (!NEITHER.includes(a) && OPERATOR_ACTION.test(a) === (kind === 'admin')))
   const narrowed = !!(action || who || ip || post || hours) || kind !== fallback
 
   return (
@@ -113,7 +115,7 @@ export default function Log({ kind: fallback }: { kind: 'anon' | 'admin' }) {
           <select id="lg-kind" value={kind} onChange={(e) => set({ kind: e.target.value })}>
             <option value="anon">Visitors</option>
             <option value="admin">Operators</option>
-            <option value="all">Everything, crashes included</option>
+            <option value="all">Everything, with crashes and failed sign-ins</option>
           </select>
         </div>
         <div className="field">

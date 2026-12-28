@@ -88,6 +88,11 @@ def client_of(request):
     }
 
 
+# A visitor's own writes, as SQL. A crash and a refused sign-in have no admin_id
+# either, and neither is a change somebody made to the wiki.
+VISITOR = "admin_id IS NULL AND action NOT IN ('ERROR', 'LOGIN_FAILED')"
+
+
 def record(con, action, *, client=None, who=None, target_type=None, target_id=None,
            revision_id=None, admin_id=None, **meta):
     """Append one row. Returns its id.

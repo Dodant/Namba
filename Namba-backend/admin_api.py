@@ -37,6 +37,18 @@ class LoginIn(Text):
     password: str = Field(min_length=1, max_length=200)
 
 
+def _login_failed(con, client, why, admin_id=None):
+    """One row per refused sign-in. `why` is `account`, `password`, `enrollment`
+    or `code`, and the last two mean the password was right.
+
+    The email as typed is never kept: it is a stranger's text, now and then a
+    password in the wrong box, and nothing can take it out of this table.
+    The account it names is the target and not `admin_id`, which would say the
+    operator did this."""
+    events.record(con, "LOGIN_FAILED", client=client, why=why,
+                  target_type="admin" if admin_id else None, target_id=admin_id)
+
+
 @router.post("/login", status_code=202)
 def login(body: LoginIn, request: Request, con=Depends(db.get_db)):
     """Five attempts a minute per address, and no answer about which addresses
@@ -51,9 +63,13 @@ def login(body: LoginIn, request: Request, con=Depends(db.get_db)):
     ).fetchone()
     ok = auth.verify(body.password, row["password_hash"] if row else auth.DUMMY)
     if not (row and ok):
+        with con:
+            _login_failed(con, who, "password" if row else "account", row and row["id"])
         # One message for both halves. "No such account" is a free directory.
         raise HTTPException(401, "wrong email or password")
     if row["totp_generation"] is None:
+        with con:
+            _login_failed(con, who, "enrollment", row["id"])
         raise HTTPException(
             403, "two-factor authentication is not enrolled; run admin.py totp-enroll",
         )
@@ -117,6 +133,7 @@ def login_totp(
                     "UPDATE admin_login_challenges SET attempts = attempts + 1 "
                     "WHERE token_hash = ?", (row["token_hash"],),
                 )
+            _login_failed(con, client, "code", row["admin_id"])
         raise HTTPException(401, "wrong authentication code")
 
     with con:
@@ -488,12 +505,10 @@ def stats(_=Depends(auth.require_admin), con=Depends(db.get_db)):
                             WHERE action IN ('EDIT', 'RESTORE', 'ORIGIN_EDIT', 'ORIGIN_REVERT')
                               AND at > ?""",
                          _since(24 * 60)),
-        # An ERROR row is not a write. It has no admin_id either -- a 500 is
-        # nobody's decision -- so without this the one number that says whether
-        # a spam wave is happening counts the server falling over as traffic.
-        "writes_1h": one("""SELECT COUNT(*) FROM events
-                            WHERE admin_id IS NULL AND action <> 'ERROR'
-                              AND at > ?""", _since(60)),
+        # VISITOR and not a bare admin_id test, or the one number that says
+        # whether a spam wave is happening counts crashes and refused sign-ins.
+        "writes_1h": one(f"SELECT COUNT(*) FROM events WHERE {events.VISITOR} AND at > ?",
+                         _since(60)),
         "blocked": one("""SELECT COUNT(*) FROM blocks WHERE lifted_at IS NULL
                             AND (expires_at IS NULL OR expires_at > ?)""", db.now()),
         # The log's third kind of row, counted where an operator will see it.
@@ -503,6 +518,9 @@ def stats(_=Depends(auth.require_admin), con=Depends(db.get_db)):
         # reads either.
         "errors_24h": one("""SELECT COUNT(*) FROM events
                              WHERE action = 'ERROR' AND at > ?""", _since(24 * 60)),
+        "failed_logins_24h": one("""SELECT COUNT(*) FROM events
+                                    WHERE action = 'LOGIN_FAILED' AND at > ?""",
+                                 _since(24 * 60)),
         "comments": one("SELECT COUNT(*) FROM comments WHERE status = 'ACTIVE'"),
     }
 
@@ -608,12 +626,12 @@ def activity(
     that answers it outside the abuse page's window.
     """
     # The split is on `admin_id` because the table has two halves: a visitor
-    # did something, or an operator decided something. An ERROR is neither, and
-    # `anon` is the wiki's recent-changes feed -- a 500 is not a change to the
-    # wiki. It stays in `all`, which is what the dashboard asks for, so the
-    # errors have a page without one being built for them.
+    # did something, or an operator decided something. An ERROR and a
+    # LOGIN_FAILED are neither, and `anon` is the wiki's recent-changes feed.
+    # They stay in `all`, which is what the dashboard asks for, so both have a
+    # page without one being built for them.
     kinds = {"all": "1",
-             "anon": "e.admin_id IS NULL AND e.action <> 'ERROR'",
+             "anon": events.VISITOR,
              "admin": "e.admin_id IS NOT NULL"}
     if kind not in kinds:
         raise HTTPException(422, "kind must be all, anon or admin")
@@ -640,9 +658,10 @@ def activity(
     if hours:
         where.append("e.at > ?")
         args.append(_since(hours * 60))
-    sql = f"""SELECT e.*, a.email AS by, p.value, p.title, p.status AS post_status
+    sql = f"""SELECT e.*, a.email AS by, t.email AS target_email, p.value, p.title, p.status AS post_status
               FROM events e
               LEFT JOIN admins a ON a.id = e.admin_id
+              LEFT JOIN admins t ON t.id = e.target_id AND e.target_type = 'admin'
               LEFT JOIN posts p ON p.id = e.target_id AND e.target_type = 'post'
               WHERE {" AND ".join(where)} ORDER BY e.id DESC"""
     return _page(con, sql, tuple(args), limit, offset)
@@ -1219,7 +1238,7 @@ def abuse(
     """
     since = _since(minutes)
     rows = con.execute(
-        """SELECT ip_hash,
+        f"""SELECT ip_hash,
                   COUNT(*) AS writes,
                   COUNT(DISTINCT client_hash) AS browsers,
                   -- with its type: post 5 and origin 5 are two targets
@@ -1240,7 +1259,7 @@ def abuse(
                             AND b.lifted_at IS NULL
                             AND (b.expires_at IS NULL OR b.expires_at > ?)) AS blocked
            FROM events
-           WHERE admin_id IS NULL AND at > ? AND ip_hash IS NOT NULL
+           WHERE {events.VISITOR} AND at > ? AND ip_hash IS NOT NULL
            GROUP BY ip_hash HAVING writes >= ?
            ORDER BY writes DESC""",
         (db.now(), since, least),

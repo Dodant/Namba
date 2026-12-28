@@ -27,6 +27,7 @@ const QUEUE: {
   { key: 'origin_flags_open', label: 'Origin flags', to: '/origins',
     age: 'oldest_origin_flag', loud: true },
   { key: 'errors_24h', label: 'Server errors, 24h', to: '/audit?kind=all&action=ERROR&hours=24' },
+  { key: 'failed_logins_24h', label: 'Failed sign-ins, 24h', to: '/audit?kind=all&action=LOGIN_FAILED&hours=24' },
   { key: 'hidden', label: 'Off the wiki', to: '/content?status=HIDDEN' },
   { key: 'blocked', label: 'Blocked clients', to: '/blocks' },
 ]
