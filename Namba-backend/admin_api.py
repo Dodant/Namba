@@ -699,11 +699,12 @@ def list_all_posts(
     order = {
         "updated": "p.updated_at DESC, p.id DESC",
         "created": "p.created_at DESC, p.id DESC",
+        "views": "p.views DESC, p.id DESC",
         "reports": "open_reports DESC, pending_requests DESC, p.id DESC",
         "number": "p.sort_key IS NULL, p.sort_key, p.value, p.id",
     }.get(sort, "p.updated_at DESC, p.id DESC")
     sql = f"""SELECT p.id, p.value, p.format, p.grouped, p.in_memoriam, p.on_this_day, p.year,
-                     p.title, p.status, p.author, p.edited_by, p.likes,
+                     p.title, p.status, p.author, p.edited_by, p.likes, p.views,
                      p.created_at, p.updated_at,
                      (SELECT COUNT(*) FROM reports r
                       WHERE r.post_id = p.id AND r.status = 'OPEN') AS open_reports,

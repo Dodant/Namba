@@ -59,6 +59,7 @@ export const ZH_HANS: Messages = {
   home: {
     seeMore: '查看更多',
     hasImage: '包含图片', feedIntro: '按最近创建或编辑的时间排序。',
+    views: '浏览量',
     moreRecent: '显示更多最近条目',
     empty: '还没有任何条目。', entryKinds: '条目格式', categories: '分类', all: '全部', untagged: '未分类',
     onThisDay: 'On this day', inMemoriam: 'In Memoriam', jumpTo: '跳转到',

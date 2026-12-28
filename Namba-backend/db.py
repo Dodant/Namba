@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS posts (
   -- meanings of 42 are (ADR-0026, ADR-0029). Nothing sorts or bands on it.
   year       INTEGER,
   likes      INTEGER NOT NULL DEFAULT 0,
+  views      INTEGER NOT NULL DEFAULT 0,
   -- ACTIVE | HIDDEN | DELETED. Nothing the API can do removes a row: a hidden
   -- entry drops out of every public read and `show` brings it back whole,
   -- which is what makes moderation reversible on a wiki nobody logs into.
@@ -209,6 +210,7 @@ CREATE TABLE IF NOT EXISTS web_views (
   browser TEXT NOT NULL,
   os TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_web_views_entry ON web_views(page, visitor, at);
 CREATE INDEX IF NOT EXISTS idx_web_views_at ON web_views(at);
 
 -- Operators. This is the only account table there will ever be: readers have
@@ -723,6 +725,29 @@ def _birth_death_is_now_in_memoriam(con):
         con.execute("ALTER TABLE posts RENAME COLUMN birth_death TO in_memoriam")
 
 
+ENTRY_VIEW_GAP = 30 * 60
+
+
+def _entry_views(con):
+    # Keep the column and its one-time backfill in the same transaction.
+    if not con.in_transaction:
+        con.execute("BEGIN IMMEDIATE")
+    if any(r["name"] == "views" for r in con.execute("PRAGMA table_info(posts)")):
+        return
+    con.execute("ALTER TABLE posts ADD COLUMN views INTEGER NOT NULL DEFAULT 0")
+    con.execute("""
+        UPDATE posts SET views = (
+            SELECT count(*) FROM (
+                SELECT strftime('%s', at) - lag(strftime('%s', at)) OVER (
+                    PARTITION BY visitor ORDER BY at, id
+                ) AS gap
+                FROM web_views
+                WHERE page = '/p/' || posts.id AND at >= posts.created_at
+            ) WHERE gap IS NULL OR gap >= ?
+        )
+    """, (ENTRY_VIEW_GAP,))
+
+
 # In order, and append-only: a step's number is what a database records as
 # having been done, so inserting one in the middle re-runs the wrong thing
 # somewhere. Two of the six are data passes over every row of six tables,
@@ -748,6 +773,7 @@ MIGRATIONS = (
     _origin_likes_column,
     _origin_edited_by_column,
     _origin_image_columns,
+    _entry_views,
 )
 
 

@@ -5121,6 +5121,60 @@ def test_operations_history():
     assert stats == {"count": 20, "errors": 1, "bytes": 200, "median": 10, "p95": 19}
 
 
+def test_entry_views():
+    was = db.DB_PATH
+    db.DB_PATH = os.path.join(_tmp, "entry-views.db")
+    try:
+        db.init()
+        con = db.connect()
+        def ago(minutes):
+            return (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat(timespec="seconds")
+
+        with con:
+            con.execute("ALTER TABLE posts DROP COLUMN views")
+            con.execute(f"PRAGMA user_version = {len(db.MIGRATIONS)-1}")
+            con.executemany("""INSERT INTO posts(id,value,format,title,created_at,updated_at)
+                               VALUES (?, '1', 'INTEGER', 'Example', ?, ?)""",
+                            [(i, ago(160), ago(160)) for i in (1, 2)])
+            con.executemany("""INSERT INTO web_views(at,visitor,page,source,country,device,browser,os)
+                               VALUES (?,?,'/p/1','Direct','KR','Mobile','Safari','iOS')""",
+                            [(ago(n), 'a') for n in (200, 120, 105, 90, 60)] + [(ago(60), 'b')])
+        db.init()
+        c = TestClient(main.app)
+        def read():
+            return c.get("/api/posts/1").json()["views"]
+
+        def view(path="/p/1", **headers):
+            return c.post("/api/page-view", json={"path": path},
+                          headers=headers).headers.get("X-Entry-Views")
+
+        assert read() == 3
+        assert view(DNT="1") is None and view(**{"user-agent": "Googlebot"}) is None
+        assert view("/p/1/edit") is None and view("/p/999") is None
+        assert read() == 3
+        c.cookies.set(events.COOKIE, "reader")
+        assert view() == view() == "4"
+        assert view("/p/2") == "1"
+        with con:
+            con.execute("UPDATE web_views SET at=?", (ago(31),))
+        assert view() == "5"
+        c.cookies.set(events.COOKIE, "another")
+        assert view() == "6"
+        assert c.get("/api/posts?sort=views").json()[0]["id"] == 1
+        with con:
+            con.execute("DELETE FROM web_views")
+            con.execute("UPDATE posts SET status='HIDDEN' WHERE id=1")
+        db.init()
+        assert view() is None
+        assert [p["id"] for p in c.get("/api/posts?sort=views").json()] == [2]
+        ops = _operator(TestClient(main.app))
+        rows = ops.get("/api/admin/posts?sort=views").json()["rows"]
+        assert [(r["id"], r["views"]) for r in rows] == [(1, 6), (2, 1)]
+        con.close()
+    finally:
+        db.DB_PATH = was
+
+
 def test_web_analytics():
     import web_analytics as analytics
     assert analytics.country("168.126.63.1") == "KR"

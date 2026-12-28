@@ -1,6 +1,13 @@
 .web { --series: #2468df; font-variant-numeric: tabular-nums; }
 @media (prefers-color-scheme: dark) { .web { --series: #77aaff; } }
-.web .head-acts { flex-wrap: wrap; }
+.web .head-acts { flex-wrap: wrap; align-items: stretch; }
+.web-period { display: flex; position: relative; color: var(--ink-soft); }
+.web-period select.btn { appearance: none; padding-right: 30px; }
+.web-period::after {
+  content: ''; position: absolute; right: 12px; top: 50%; pointer-events: none;
+  width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-70%) rotate(45deg);
+}
 .web-summary, .web-card {
   min-width: 0; overflow: hidden; border: 1px solid var(--line);
   border-radius: 10px; background: var(--panel);
@@ -62,6 +69,7 @@
   .web-tabs small { font-size: 10px; }
   .web-cards { grid-template-columns: minmax(0,1fr); }
   .web .head-acts { margin: 6px 0 0; }
-  .web .head-acts > * { font-size: 12px; padding: 6px 8px; }
+  .web .head-acts .btn { font-size: 12px; padding: 6px 8px; }
+  .web .web-period select.btn { padding-right: 26px; }
   .web-trend { padding-right: 24px; padding-left: 46px; }
 }

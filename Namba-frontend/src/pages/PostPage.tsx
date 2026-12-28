@@ -12,6 +12,7 @@ import { Photo } from './Home'
 import FlagPanel from '../components/FlagPanel'
 import { NicknameField } from '../components/NicknameField'
 import { Like } from '../components/PostCard'
+import { Views } from '../components/Views'
 import { useAsync } from '../useAsync'
 import { revisionBy, useUi } from '../uiLocale'
 
@@ -38,7 +39,7 @@ const MD: Components = {
    the like, the comment box, and the flag panel. And the recovery view below,
    which is a write to the entry -- but when the entry is gone there is no edit
    form to reach, so Restore stays. */
-export default function PostPage({ contentLang }: { contentLang: string }) {
+export default function PostPage({ contentLang, entryViews }: { contentLang: string; entryViews?: number }) {
   const { locale, m } = useUi()
   const { id = '' } = useParams()
   const loaded = useAsync(() => api.post(id), [id])
@@ -168,6 +169,7 @@ export default function PostPage({ contentLang }: { contentLang: string }) {
               {tagLabel(t)}
             </Link>
           ))}
+          <Views count={Math.max(post.views, entryViews ?? 0)} />
           <span className="post-like">
             <Like post={post} />
           </span>

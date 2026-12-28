@@ -65,6 +65,7 @@ export const DE: Messages = {
   home: {
     seeMore: 'Mehr anzeigen',
     hasImage: 'mit Bild', feedIntro: 'Neueste Einträge und Änderungen zuerst.',
+    views: 'Aufrufe',
     moreRecent: 'Weitere aktuelle Einträge anzeigen',
     empty: 'Noch wurde nichts eingetragen.', entryKinds: 'Eintragsformat', categories: 'Kategorien', all: 'Alle', untagged: 'Ohne Kategorie',
     onThisDay: 'On this day', inMemoriam: 'In Memoriam', jumpTo: 'Springen zu',
