@@ -5,6 +5,7 @@ import random
 import re
 import time
 import traceback
+from threading import Lock
 from collections import defaultdict
 from typing import Annotated, ClassVar, List, Literal, Optional
 from uuid import uuid4
@@ -19,6 +20,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BeforeValidator, Field, field_validator
 
 import admin_api
+import operations
+import web_analytics
 import db
 import events
 import og_image
@@ -166,6 +169,7 @@ def _unhandled(request: Request, exc: Exception):
 # matches in the order routes are added, so /api/admin/... has to be registered
 # ahead of @app.get("/{path:path}"). Included here rather than at the foot of
 # the file so that the ordering rule is stated once, where the app is built.
+app.add_middleware(operations.OriginMetrics)
 app.include_router(admin_api.router)
 
 # /docs from this origin alone. FastAPI's own page pulls Swagger UI off a CDN
@@ -237,6 +241,8 @@ def uploads_bytes():
 # ponytail: in-memory, resets on restart and is per-process. Move to redis if
 # this ever runs behind more than one worker.
 _writes = defaultdict(list)
+_view_hits = defaultdict(list)
+_hits_lock = Lock()
 WRITE_LIMIT, WINDOW = 20, 60
 # When to throw away the addresses that have stopped writing. Only the
 # timestamps inside a key expire on their own, so without this every IP hash
@@ -273,9 +279,8 @@ def guard(request: Request, con=Depends(get_db)):
     what happened has them without asking twice -- which is why the writes below
     take it as `who=` rather than throwing it away in `_=`.
 
-    Counting is keyed on the hash rather than the address, so no raw IP sits
-    in a process dict. Reads go through nothing: there is nothing to record
-    about a page view, and reading this wiki is meant to cost nothing at all.
+    Public wiki writes and the optional page view beacon have separate
+    allowances. Both counters use address hashes.
 
     A write from another site is refused first. Every count below is per
     address and assumes an attacker has few of them; a page elsewhere that
@@ -301,16 +306,45 @@ def guard(request: Request, con=Depends(get_db)):
             403, f"This browser cannot write to the wiki{until}."
                  + (f" Reason given: {hit['reason']}." if hit["reason"] else "")
                  + " Reading is unaffected.")
-    cutoff = time.monotonic() - WINDOW
-    if len(_writes) > KEEP_CLIENTS:
-        for k in [k for k, v in _writes.items() if not v or v[-1] <= cutoff]:
-            del _writes[k]
-    hits = [t for t in _writes[who["ip_hash"]] if t > cutoff]
-    if len(hits) >= WRITE_LIMIT:
-        raise HTTPException(429, "Too many writes. Slow down for a minute.")
-    hits.append(time.monotonic())
-    _writes[who["ip_hash"]] = hits
+    _limit_hits(_writes, who["ip_hash"], WRITE_LIMIT)
     return who
+
+
+def _limit_hits(bucket, key, limit):
+    with _hits_lock:
+        cutoff = time.monotonic() - WINDOW
+        if len(bucket) > KEEP_CLIENTS:
+            for k in [k for k, v in bucket.items() if not v or v[-1] <= cutoff]:
+                bucket.pop(k, None)
+        hits = [t for t in bucket[key] if t > cutoff]
+        if len(hits) >= limit:
+            raise HTTPException(429, "Too many writes. Slow down for a minute.")
+        hits.append(time.monotonic())
+        bucket[key] = hits
+
+
+@app.get("/api/release", include_in_schema=False)
+def release(response: Response, con=Depends(get_db)):
+    """Identify the image serving the public URL after the deployment switch."""
+    response.headers["Cache-Control"] = "no-store"
+    if not os.path.isfile(os.path.join(DIST, "index.html")):
+        raise HTTPException(503, "Missing wiki document")
+    con.execute("SELECT id FROM posts LIMIT 1").fetchone()
+    info = operations.runtime()
+    return {"revision": info["revision"], "run": info["run"]}
+
+
+@app.post("/api/page-view", status_code=204, include_in_schema=False)
+def page_view(body: web_analytics.View, request: Request, con=Depends(get_db)):
+    if request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
+        raise HTTPException(403, "Same origin only")
+    if request.headers.get("dnt") == "1" or request.headers.get("sec-gpc") == "1":
+        return Response(status_code=204)
+    who = events.client_of(request)
+    _limit_hits(_view_hits, who["ip_hash"], 120)
+    if not blocked(con, who):
+        web_analytics.record(con, request, body, who)
+    return Response(status_code=204)
 
 
 # --- models -------------------------------------------------------------

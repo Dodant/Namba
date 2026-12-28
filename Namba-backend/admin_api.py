@@ -14,7 +14,7 @@ import difflib
 import secrets
 import sqlite3
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import Field, field_validator
@@ -23,6 +23,8 @@ import auth
 import db
 import events
 import numfmt
+import operations
+import web_analytics
 import store
 from store import Text
 
@@ -403,6 +405,53 @@ def lift_block(
 def _since(minutes):
     return (datetime.now(timezone.utc)
             - timedelta(minutes=minutes)).isoformat(timespec="seconds")
+
+
+@router.get("/analytics")
+def analytics(response: Response, days: int = Query(7, ge=1, le=30),
+              by: Literal["visitors", "views"] = "visitors",
+              _=Depends(auth.require_admin), con=Depends(db.get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    con.execute("BEGIN")
+    try:
+        return web_analytics.report(con, days, by)
+    finally:
+        con.rollback()
+
+
+@router.get("/workflow-runs")
+def workflow_runs(deployments: bool = False, _=Depends(auth.require_admin)):
+    runs = operations.github_history(deployments)
+    if runs is None:
+        raise HTTPException(503, "GitHub Actions is unavailable. Try again in three minutes.")
+    return runs
+
+
+@router.get("/deployments/{deployment_id}/status")
+def deployment_status(deployment_id: int, _=Depends(auth.require_admin)):
+    result = operations.deployment_status(deployment_id)
+    if result is None:
+        raise HTTPException(503, "Deployment status unavailable. Refresh the history and try again.")
+    return result
+
+
+@router.get("/operations")
+def origin_metrics(
+    response: Response, _=Depends(auth.require_admin),
+    view: Literal["requests", "errors", "slow", "security", "overview", "performance", "status", "cache"] = "requests",
+    q: str = Query("", max_length=256), exact: bool = False,
+    status: str = Query("", pattern=r"^([1-5]([0-9]{2})?)?$"),
+    cache: Optional[str] = Query(None, max_length=128),
+    offset: int = Query(0, ge=0), until: int = Query(0, ge=0, le=2**53-1),
+):
+    response.headers["Cache-Control"] = "no-store"
+    return operations.snapshot(view, q, exact, status, cache, offset, until)
+
+
+@router.get("/runtime")
+def runtime(response: Response, _=Depends(auth.require_admin)):
+    response.headers["Cache-Control"] = "no-store"
+    return operations.runtime()
 
 
 @router.get("/stats")

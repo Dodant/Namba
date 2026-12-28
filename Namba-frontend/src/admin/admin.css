@@ -111,14 +111,25 @@ a:hover { text-decoration: underline; }
   padding: 12px 8px 5px; font-size: 10px; font-weight: 600;
   letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
 }
-.nav a {
-  display: flex; align-items: center; gap: 7px;
-  padding: 6px 9px; margin-bottom: 1px; border-radius: var(--radius);
-  color: var(--ink-soft); font-size: 12.5px;
+.nav-row, .nav-child {
+  display: flex; align-items: center; margin-bottom: 1px;
+  border-radius: var(--radius); color: var(--ink-soft);
 }
-.nav a:hover { background: rgba(0, 0, 0, 0.04); text-decoration: none; }
-@media (prefers-color-scheme: dark) { .nav a:hover { background: rgba(255, 255, 255, 0.05); } }
-.nav a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.nav-row:hover, .nav-child:hover { background: var(--rule); }
+.nav-row.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.nav a {
+  display: flex; align-items: center; gap: 9px; flex: 1; min-height: 34px;
+  padding: 6px 9px; color: inherit; font-size: 12.5px; text-decoration: none;
+}
+.nav a svg { flex: none; }
+.nav .nav-child { padding-left: 35px; font-size: 12px; color: var(--ink-soft); }
+.nav-row button {
+  display: grid; place-items: center; align-self: stretch; width: 32px;
+  padding: 0; border: 0; border-radius: var(--radius);
+  background: transparent; cursor: pointer; color: inherit;
+}
+.nav-row button:hover { background: var(--line); }
+.nav-row button[aria-expanded=true] svg { transform: rotate(90deg); }
 /* the count of what is waiting, beside the page you would go to about it --
    the dashboard says the same numbers, but this is where you act on them */
 .nav .tally {
@@ -329,7 +340,9 @@ aside .empty, .sheet-body .empty {
   .nav::-webkit-scrollbar { display: none; }
   .nav-group { display: none; }   /* a heading in a scrolling strip is a gap
                                      with a word in it */
+  .nav-item { display: flex; align-items: center; }
   .nav a { white-space: nowrap; }
+  .nav .nav-child { padding-left: 10px; }
   .rail-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
   .rail-foot b { display: inline; }
   .page { padding: 16px 14px 48px; }
@@ -725,3 +738,22 @@ code {
      it, which is markup rather than a rule here. */
   td input[type="checkbox"], th input[type="checkbox"] { width: 20px; height: 20px; }
 }
+
+.ops-track { display: block; width: 110px; background: var(--sink); border-radius: 3px; }
+.ops-track i { display: block; height: 6px; background: var(--accent); border-radius: inherit; }
+.ops-error { color: var(--hit); }
+.ops-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+
+.ops-tabs {
+  display: flex; gap: 20px; overflow-x: auto; margin: 0 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.ops-tabs a {
+  white-space: nowrap; padding: 8px 0; color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.ops-tabs a:hover, .ops-tabs a[aria-current] { color: var(--ink); text-decoration: none; }
+.ops-tabs a[aria-current] { border-color: var(--accent); font-weight: 600; }
+.pulse.ops-runtime { align-items: center; gap: 8px 18px; margin: 0 0 16px; }
+.ops-links { align-items: center; }
+.web-countries .web-list { max-height: none; }

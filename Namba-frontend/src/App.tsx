@@ -632,7 +632,25 @@ function Footer({ lang, onLang }: { lang: string; onLang: (v: string) => void })
   )
 }
 
+// Path changes only. Avoid duplicate effects in StrictMode and never send
+// search terms, hash fragments, or a full referring URL.
+function usePageViews() {
+  const { pathname } = useLocation()
+  const last = useRef<string | null>(null)
+  useEffect(() => {
+    if (last.current === pathname || navigator.doNotTrack === '1') return
+    last.current = pathname
+    const source = document.referrer ? new URL(document.referrer).hostname : ''
+    void fetch('/api/page-view', {
+      method: 'POST', keepalive: true, referrerPolicy: 'no-referrer',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: pathname, source, touch_mac: navigator.maxTouchPoints > 1 }),
+    }).catch(() => { /* Analytics must never interrupt reading. */ })
+  }, [pathname])
+}
+
 function Wiki() {
+  usePageViews()
   /* Content preference is held here because list pages refetch when it changes.
      Interface locale lives in UiProvider and never enters an API request. */
   const [lang, setLang] = useState(contentLanguage.get)

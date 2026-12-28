@@ -1,3 +1,4 @@
+import RuntimeInfo from '../RuntimeInfo'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorText } from '../../api'
@@ -95,6 +96,7 @@ export default function Dashboard(
         }
       />
 
+      <RuntimeInfo dashboard />
       <div className="stats">
         {QUEUE.map((c) => {
           const n = stats?.[c.key] as number | undefined

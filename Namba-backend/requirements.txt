@@ -9,10 +9,7 @@
 #     'fastapi==X' 'uvicorn[standard]==X' 'python-multipart==X' 'httpx==X' \
 #     && VIRTUAL_ENV=/tmp/pin uv pip freeze | sort
 
-# The five that are actually asked for. Nothing imports httpx: it is what
-# starlette's TestClient runs on, so it is here for the suite and rides into the
-# image unused. Starlette 1.6 wants httpx2 there now -- a move to make on
-# purpose rather than by drift, which is what the pin is for.
+# httpx powers both TestClient and the back office GitHub Actions feed.
 fastapi==0.141.1
 uvicorn[standard]==0.52.3
 python-multipart==0.0.32
@@ -41,3 +38,6 @@ typing-inspection==0.4.4
 uvloop==0.22.1
 watchfiles==1.2.0
 websockets==17.1
+
+# Offline country lookup for web analytics.
+maxminddb==3.3.0

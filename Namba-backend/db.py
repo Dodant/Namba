@@ -197,6 +197,20 @@ CREATE TABLE IF NOT EXISTS plugin_days (
 -- grouping is satisfied by the index and never touches the table.
 CREATE INDEX IF NOT EXISTS idx_plugin_client ON plugin_days(ip_hash, day);
 
+-- Only the public wiki emits page views. Retained separately from the audit log.
+CREATE TABLE IF NOT EXISTS web_views (
+  id INTEGER PRIMARY KEY,
+  at TEXT NOT NULL,
+  visitor TEXT NOT NULL,
+  page TEXT NOT NULL,
+  source TEXT NOT NULL,
+  country TEXT NOT NULL,
+  device TEXT NOT NULL,
+  browser TEXT NOT NULL,
+  os TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_web_views_at ON web_views(at);
+
 -- Operators. This is the only account table there will ever be: readers have
 -- none, there is no signup route, and nothing here is per-post ownership.
 -- An operator exists so that a decision can carry a name and be undone, which

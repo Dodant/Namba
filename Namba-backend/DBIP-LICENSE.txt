@@ -1,0 +1,5 @@
+DB-IP Country Lite, December 2026, © DB-IP.com
+IP Geolocation by DB-IP https://db-ip.com/
+Source (unmodified): https://download.db-ip.com/free/dbip-country-lite-2026-12.mmdb.gz
+Creative Commons Attribution 4.0 International https://creativecommons.org/licenses/by/4.0/
+This data file is separate from the MIT-licensed application.

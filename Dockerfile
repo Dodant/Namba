@@ -28,6 +28,10 @@ VOLUME /data
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin namba \
     && mkdir -p /data && chown namba:namba /data
 
+ARG NAMBA_REVISION
+ARG NAMBA_RUN_ID
+ENV NAMBA_REVISION=${NAMBA_REVISION} NAMBA_RUN_ID=${NAMBA_RUN_ID}
+
 EXPOSE 8001
 
 # Two URLs, because they fail differently: / needs dist/ and proves the front

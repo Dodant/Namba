@@ -133,6 +133,9 @@ jobs:
         with:
           context: .
           push: true
+          build-args: |
+            NAMBA_REVISION=${{ github.sha }}
+            NAMBA_RUN_ID=${{ github.run_id }}
           # Lower-case and sha-tagged, both because the SSM document's
           # allowedPattern rejects anything else. That pattern is what stops a
           # tag from being a shell injection, so it is deliberately narrow.
@@ -187,3 +190,16 @@ jobs:
           # The document rolls the container back itself on a failed check, so a
           # non-Success here means the site is on the previous image, not down.
           [ "$STATUS" = "Success" ] || { echo "deploy failed: $STATUS"; exit 1; }
+
+      - name: Verify the image serving the public wiki
+        run: |
+          set -euo pipefail
+          for attempt in {1..6}; do
+            if curl -fsS --max-time 8 "https://namba.chiral.kr/api/release?run=$GITHUB_RUN_ID&check=$attempt" |
+              jq -e --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" '.revision == $sha and .run == $run'; then
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::Public release did not match this commit and workflow run"
+          exit 1

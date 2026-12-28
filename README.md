@@ -343,7 +343,8 @@ table.
 | Spam & abuse | writes per client per window, and the same paragraph filed under several numbers |
 | Blocked clients | by address or by cookie, with an expiry; lifted ones stay listed |
 | Audit log | every decision an operator made, and nothing can edit it |
-| Editor plugin | how many clients are running the plugin, by day — the one read this wiki counts |
+| Editor plugin | how many clients are running the plugin, by day |
+| Analytics | wiki visitors, page views, bounce rate, countries, devices, browsers, operating systems, pages and referrers |
 | Operators | the accounts, addable by a super admin |
 
 Two things it deliberately does not do. It has no editor of its own — "Edit on
@@ -357,6 +358,53 @@ No address is stored anywhere. Every IP, user agent and client cookie is a
 sha256 salted with the install's own key. Tables show only the first four
 characters; a block confirmation and its audit-log metadata show eight so an
 operator can distinguish the exact target of an irreversible decision.
+
+### Operations
+
+Dashboard shows the running image and uptime. Deployments shows the last 30
+GitHub production deployment records. Check status fetches the GitHub result
+for one attempt. Serving requires both the commit and the workflow run ID to
+match the image handling the request. CI lists the separate workflow feed,
+including pull requests. GitHub results are cached for three minutes. After
+the SSM check, the workflow also checks the public `/api/release` response.
+A mismatch fails the workflow. This extra check does not trigger a rollback.
+
+Logs contains individual requests, errors and slow requests. Monitoring groups
+the same requests by route, timing, HTTP status or origin cache policy. Links
+to Logs keep the selected filters and upper request ID through pagination.
+Refresh includes newer requests. Security events only lists 403 and 429 responses.
+
+HTTP history lives in a separate SQLite file beside the wiki database
+(`NAMBA_DB` with `.requests` appended). It survives restarts on the persistent
+volume. Each write trims it to the latest 20,000 requests within seven days.
+This file contains route templates, timestamps, methods, response status,
+timings, byte counts and cache policy. It is excluded from wiki backups.
+
+### Web analytics
+
+Open `/admin/ops/analytics` for the last 7, 14 or 30 UTC calendar days including
+today. The previous period covers the same number of complete calendar days.
+The active count covers visitors who loaded a page in the last five minutes.
+Origin requests opens the HTTP history in Monitoring.
+
+The public app sends a same-origin page view on initial render and pathname
+changes. Query-only changes, the admin app and known crawler agents are
+excluded. DNT and Global Privacy Control opt-outs are honored. Aggregation starts
+when the new client ships. A visitor is a scoped hash of the existing wiki
+cookie, falling back to a scoped hash of the network address and user agent.
+A session ends after 30 minutes without a view. The bounce rate is the share
+of sessions with one view within the selected period (within each day for
+the chart). Today and sessions still in progress can change.
+
+SQLite stores the UTC time, visitor hash, normalized page, referring hostname,
+country code and coarse device, browser and OS labels. The next recorded view
+removes rows older than the 60-day cutoff at UTC midnight. No raw IP or full
+user agent is stored in this table. Country estimates depend on the proxy
+passing the correct client IP. Local and unresolved addresses show as Unknown.
+The offline [DB-IP Country Lite](https://db-ip.com/db/download/ip-to-country-lite)
+snapshot is bundled under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+To refresh it, replace `Namba-backend/dbip-country-lite.mmdb.gz` with the new
+compressed MMDB and update `DBIP-LICENSE.txt` with the release date and source.
 
 ## The editor plugin
 

@@ -15,6 +15,9 @@ import Origins from './pages/Origins'
 import Log from './pages/Log'
 import Plugin from './pages/Plugin'
 import Operators from './pages/Operators'
+import NavIcon, { type IconName } from './NavIcon'
+import { sections, tabLinks, type Section } from './operations'
+import Operations from './pages/Operations'
 
 /** Every page in the panel, in the order the rail lists them.
 
@@ -23,25 +26,32 @@ import Operators from './pages/Operators'
     `stats` whose count belongs beside it: the dashboard says these numbers too,
     but this is where an operator goes to act on them, and a queue you have to
     open to discover is empty is a queue you stop opening. */
-type Item = { to: string; label: string; group: string; tally?: keyof Stats }
+type Item = {
+  to: string; label: string; group: string; icon: IconName; tally?: keyof Stats
+  shortcuts?: [string, string][]
+}
 
 /* Moderation above Content, which is the order an operator's day runs in:
    what is waiting first, then the wiki it is about. The dashboard says the
    same two numbers, but this is where you act on them -- and a queue you have
    to open to discover is empty is a queue you stop opening. */
 const NAV: Item[] = [
-  { to: '/', label: 'Dashboard', group: '' },
-  { to: '/requests', label: 'Delete requests', group: 'Moderation',
+  { to: '/', icon: 'dashboard', label: 'Dashboard', group: '' },
+  { to: '/requests', icon: 'requests', label: 'Delete requests', group: 'Moderation',
     tally: 'requests_pending' },
-  { to: '/reports', label: 'Reports', group: 'Moderation', tally: 'reports_open' },
-  { to: '/abuse', label: 'Spam & abuse', group: 'Moderation' },
-  { to: '/content', label: 'All content', group: 'Content' },
-  { to: '/origins', label: 'Origins', group: 'Content', tally: 'origin_flags_open' },
-  { to: '/changes', label: 'Recent changes', group: 'Content' },
-  { to: '/blocks', label: 'Blocked clients', group: 'Security', tally: 'blocked' },
-  { to: '/audit', label: 'Audit log', group: 'Security' },
-  { to: '/plugin', label: 'Editor plugin', group: 'Reach' },
-  { to: '/operators', label: 'Operators', group: 'Settings' },
+  { to: '/reports', icon: 'reports', label: 'Reports', group: 'Moderation', tally: 'reports_open' },
+  { to: '/abuse', icon: 'abuse', label: 'Spam & abuse', group: 'Moderation' },
+  { to: '/content', icon: 'content', label: 'All content', group: 'Content' },
+  { to: '/origins', icon: 'origins', label: 'Origins', group: 'Content', tally: 'origin_flags_open' },
+  { to: '/changes', icon: 'changes', label: 'Recent changes', group: 'Content' },
+  { to: '/blocks', icon: 'blocks', label: 'Blocked clients', group: 'Security', tally: 'blocked' },
+  { to: '/audit', icon: 'audit', label: 'Audit log', group: 'Security' },
+  { to: '/security-events', icon: 'firewall', label: 'Security events', group: 'Security' },
+  ...(Object.keys(sections) as Section[]).map(icon => ({
+    to: '/ops/' + icon, icon, label: sections[icon], group: 'Operations', shortcuts: tabLinks(icon),
+  })),
+  { to: '/plugin', icon: 'plugin', label: 'Editor plugin', group: 'Reach' },
+  { to: '/operators', icon: 'operators', label: 'Operators', group: 'Settings' },
 ]
 
 /** The one key that works on every page.
@@ -100,6 +110,13 @@ function Keys() {
 function Rail({ who, stats, onOut }: { who: Who; stats: Stats | null; onOut: () => void }) {
   const { pathname } = useLocation()
 
+  const [open, setOpen] = useState<string | null>(null)
+  useEffect(() => {
+    document.querySelector('.nav [aria-current="page"]')?.scrollIntoView({
+      block: 'nearest', inline: 'nearest',
+    })
+  }, [pathname])
+
   return (
     <nav className="rail">
       <div className="rail-top">
@@ -114,15 +131,29 @@ function Rail({ who, stats, onOut }: { who: Who; stats: Stats | null; onOut: () 
              entry rather than a variable carried across the map: NAV is static,
              so the neighbour is the same answer without a mutation mid-render. */
           const head = item.group && item.group !== NAV[i - 1]?.group ? item.group : ''
-          const on = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)
+          const on = pathname === item.to || pathname.startsWith(item.to + '/')
           const n = item.tally && stats ? stats[item.tally] : 0
+          const expanded = open === item.to
           return (
-            <div key={item.to}>
+            <div className="nav-item" key={item.to}>
               {head && <div className="nav-group">{head}</div>}
-              <Link to={item.to} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}>
-                {item.label}
-                {!!n && <span className="tally">{n}</span>}
-              </Link>
+              <div className={on ? 'nav-row on' : 'nav-row'}>
+                <Link to={item.to} aria-current={on ? 'page' : undefined}>
+                  <NavIcon name={item.icon} />
+                  {item.label}
+                  {!!n && <span className="tally">{n}</span>}
+                </Link>
+                {item.shortcuts && (
+                  <button aria-label={item.label + ' shortcuts'} aria-expanded={expanded}
+                    onClick={() => setOpen(expanded ? null : item.to)}>
+                    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+              {expanded && item.shortcuts?.map(([label, url]) =>
+                <Link className="nav-child" key={url} to={url}>{label}</Link>)}
             </div>
           )
         })}
@@ -211,6 +242,8 @@ export default function AdminApp() {
             <Route path="/audit" element={<Log kind="admin" />} />
             <Route path="/plugin" element={<Plugin />} />
             <Route path="/operators" element={<Operators who={who} />} />
+            <Route path="/security-events" element={<Operations />} />
+            <Route path="/ops/:section" element={<Operations />} />
             {/* Anything else is a stale bookmark from a version of the panel
                 that had more pages, or a typed path. Home, rather than a
                 dead end: there is nowhere else to be in here. */}

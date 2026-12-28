@@ -2081,11 +2081,22 @@ def test_admin_content_and_dashboard():
 
     # every one of them is behind the login
     cold = TestClient(main.app)
-    for path in ("/api/admin/stats", "/api/admin/activity", "/api/admin/posts",
+    for path in ("/api/admin/operations", "/api/admin/stats", "/api/admin/activity", "/api/admin/posts",
                  "/api/admin/posts/1", "/api/admin/posts/1/revisions",
                  "/api/admin/posts/1/diff?a=live", "/api/admin/abuse",
-                 "/api/admin/admins"):
+                 "/api/admin/admins", "/api/admin/workflow-runs"):
         assert cold.get(path).status_code == 401, path
+
+    c.get("/api/posts/987654?secret=never-log-this")
+    c.get("/assets/app.js")
+    metrics = ops.get("/api/admin/operations")
+    assert metrics.headers["cache-control"] == "no-store"
+    assert "never-log-this" not in metrics.text and "987654" not in str(
+        [r["route"] for r in metrics.json()["rows"]])
+    asset, missing = metrics.json()["rows"][:2]
+    assert asset["route"] == "/assets/*" and "immutable" in asset["cache"]
+    assert asset["size"] > 0 and asset["ms"] >= asset["headers_ms"]
+    assert missing["status"] == 404 and missing["route"].startswith("/api/posts/")
 
     p = c.post("/api/posts", json={
         "value": "1969", "title": "Moon landing", "body": "One small step.\nTwo.",
@@ -5035,6 +5046,129 @@ def test_an_unknown_format_is_refused_not_empty():
         assert "INTEGER" in bad.text, path
         assert c.get(path, params={"format": "ABBR"}).status_code == 200, path
         assert c.get(path, params={"format": "abbr"}).status_code == 200, path
+
+
+def test_deployment_identity():
+    from unittest.mock import patch
+    import httpx
+    import operations
+
+    c = TestClient(main.app)
+    url = "/api/admin/deployments/123/status"
+    assert c.get(url).status_code == 401
+    ops = _operator(TestClient(main.app))
+    result = httpx.Response(200, request=httpx.Request("GET", "https://api.github.com/"), json=[
+        {"state": "success", "log_url": "https://github.com/Dodant/Namba/actions/runs/42/job/5"}])
+    with patch.dict(os.environ, NAMBA_REVISION="a"*40, NAMBA_RUN_ID="42"), \
+         patch.object(operations, "_cache", {}), \
+         patch.object(operations, "github_history", return_value=[{"id": 123, "sha": "a"*40}]), \
+         patch.object(httpx, "get", return_value=result) as get:
+        assert ops.get(url).json() == {"state": "success", "serving": True, "run": "42"}
+        os.environ["NAMBA_RUN_ID"] = "43"
+        assert not ops.get(url).json()["serving"]
+        os.environ["NAMBA_RUN_ID"] = "42"
+        os.environ["NAMBA_REVISION"] = "b"*40
+        assert not ops.get(url).json()["serving"]
+        assert get.call_count == 1
+
+
+def test_operations_history():
+    import operations as history
+    from unittest.mock import patch
+
+    ops = _operator(TestClient(main.app))
+    assert TestClient(main.app).get("/api/admin/runtime").status_code == 401
+    with patch.dict(os.environ, NAMBA_REVISION="a" * 40, NAMBA_RUN_ID="42"):
+        live = ops.get("/api/release")
+        assert live.headers["cache-control"] == "no-store"
+        assert live.json() == {"run": "42", "revision": "a" * 40}
+        assert ops.get("/api/admin/runtime").json()["revision"] == live.json()["revision"]
+
+    with patch.object(history, "_HISTORY", os.path.join(_tmp, "sample.sqlite")), \
+         patch.object(history, "_writer", None):
+        def add(status, cache="", route="/sample", age=0):
+            history._save(dict(method="GET", route=route, at=int(time.time()*1000)-age,
+                               status=status, headers_ms=1, ms=status, size=1, cache=cache))
+
+        add(500, age=8*86400000)
+        add(500)
+        add(403)
+        add(429)
+        add(200, "immutable")
+        add(500, route="/other")
+        history._writer.close()
+        history._writer = None
+        assert history.snapshot()["total"]["count"] == 5
+        assert history.snapshot("security")["codes"] == [403, 429]
+        assert history.snapshot("security")["total"]["count"] == 2
+        assert history.snapshot("errors")["total"]["count"] == 4
+        assert history.snapshot("slow")["rows"][0]["ms"] == 500
+        api = "/api/admin/operations"
+        summary = ops.get(api, params={"view": "performance", "q": "sample", "status": 500}).json()
+        assert len(summary["groups"]) == 1 and summary["groups"][0]["count"] == 1
+        add(500)
+        args = {"until": summary["until"], "q": "GET /sample", "exact": 1}
+        assert ops.get(api, params={**args, "status": 500}).json()["total"]["count"] == 1
+        for group in ops.get(api, params={**args, "view": "cache"}).json()["groups"]:
+            rows = ops.get(api, params={**args, "cache": group["cache"]}).json()["rows"]
+            assert len(rows) == group["count"] and all(r["cache"] == group["cache"] for r in rows)
+        with patch.object(history, "_LIMIT", 3):
+            add(200)
+            assert history.snapshot()["total"]["count"] == 3
+        history._writer.close()
+    stats = history._summary([{"ms": n, "status": 500 if n == 1 else 404, "size": 10}
+                              for n in range(1, 21)])
+    assert stats == {"count": 20, "errors": 1, "bytes": 200, "median": 10, "p95": 19}
+
+
+def test_web_analytics():
+    import web_analytics as analytics
+    assert analytics.country("168.126.63.1") == "KR"
+    assert analytics.country("127.0.0.1") == "Unknown"
+    assert analytics.environment("Macintosh Safari/604", True) == ("Tablet", "Safari", "iPadOS")
+    assert analytics.environment("Windows Chrome/120 Edg/120", False) == ("Desktop", "Edge", "Windows")
+    assert analytics.environment("Android Mobile SamsungBrowser/16 Chrome/90", False) == (
+        "Mobile", "Samsung Internet", "Android")
+    c = TestClient(main.app)
+    assert c.get("/api/admin/analytics").status_code == 401
+    ops = _operator(TestClient(main.app))
+    assert ops.get("/api/admin/analytics?days=61").status_code == 422
+    body = {"path": "/p/42", "source": "google.com"}
+    url = "/api/page-view"
+    assert c.post(url, json=body, headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+    for headers in ({"DNT": "1"}, {"user-agent": "Googlebot"}, {"Sec-GPC": "1"}):
+        assert c.post(url, json=body, headers=headers).status_code == 204
+    c.post(url, json={"path": "/admin"})
+    c.post(url, json={"path": "/search?q=private"})
+    c.cookies.set(events.COOKIE, "first")
+    for path in ("/p/42", "/t/personal"):
+        assert c.post(url, json={**body, "path": path},
+                      headers={"user-agent": "iPhone Mobile Safari/605"}).status_code == 204
+    c.cookies.set(events.COOKIE, "second")
+    c.post(url, json={"path": "/", "source": "https://private.example/path"})
+    r = ops.get("/api/admin/analytics")
+    data = r.json()
+    assert data["current"]["views"] == 3 and data["current"]["visitors"] == 2, data
+    assert data["active"] == 2 and data["current"]["bounce"] == 50
+    assert len(data["trend"]) == 7 and data["trend"][-1]["views"] == 3
+    assert "private" not in r.text and "personal" not in r.text and "Safari/" not in r.text
+    assert {"label": "iOS", "visitors": 1, "views": 2} in data["groups"]["os"]
+    assert len(data["groups"]["source"]) == 2
+    con = db.connect()
+    with con:
+        con.execute("UPDATE web_views SET at=? WHERE page='/'",
+                    ((datetime.now(timezone.utc)-timedelta(days=8)).isoformat(timespec="seconds"),))
+    assert analytics.report(con, 7)["previous"]["visitors"] == 1
+    # Top 100 by visitors must not narrow the candidates for top 100 by views.
+    with con:
+        con.executemany("""INSERT INTO web_views(at,visitor,page,source,country,device,browser,os)
+                         VALUES (?,?,?,'Direct','KR','Mobile','Safari','iOS')""",
+                        [(db.now(), str(j), f"/p/{i}") for i in range(1000,1100) for j in range(2)]
+                        + [(db.now(), "single", "/p/999")]*30)
+    assert "/p/999" not in {r["label"] for r in analytics.report(con, 7)["groups"]["page"]}
+    top = ops.get("/api/admin/analytics?by=views").json()["groups"]["page"][0]
+    assert top == {"label": "/p/999", "visitors": 1, "views": 30}
+    con.close()
 
 
 if __name__ == "__main__":
