@@ -15,6 +15,7 @@ from xml.etree import ElementTree
 _tmp = tempfile.mkdtemp()
 os.environ["NAMBA_DB"] = os.path.join(_tmp, "test.db")
 os.environ["NAMBA_UPLOADS"] = os.path.join(_tmp, "uploads")
+os.environ.pop("NAMBA_WEBHOOK_URL", None)  # the suite files reports; nobody is to hear of them
 # A stand-in for the built front end. The real dist/ is a build artefact and is
 # not in the repo, and what is being tested is the injection, not Vite's output.
 os.environ["NAMBA_DIST"] = os.path.join(_tmp, "dist")
@@ -37,6 +38,7 @@ import auth  # noqa: E402
 import db  # noqa: E402
 import events  # noqa: E402
 import main  # noqa: E402
+import notify  # noqa: E402
 import numfmt  # noqa: E402
 import og_image  # noqa: E402
 import seo  # noqa: E402
@@ -1561,6 +1563,72 @@ def test_reports():
     # ...and now the entry can be reported again, by the same people
     assert c.post(f"/api/posts/{pid}/report", json={"reason": "AD"}).status_code == 201
     assert _events(action="REPORT_RESOLVE")[-1]["admin_id"]
+    admin.set_status(pid, "HIDDEN")
+
+
+def test_the_operator_hears_about_the_queue():
+    """Every way of filing something asks for a message, a refused one does
+    not, a burst is one message, and it carries no word of what was filed."""
+    from unittest.mock import patch
+    import httpx
+
+    c = TestClient(main.app)
+    pid = c.post("/api/posts", json={"value": "8118", "title": "a private matter"}).json()["id"]
+    oid = c.post("/api/origins", json={"name": "Notified", "origin": "Notify", "author": "asker"}).json()["id"]
+    body = {"reason": "OTHER", "detail": "my number is 555-0100", "author": "asker"}
+    paths = [f"/api/{kind}/{n}/{what}" for kind, n in (("posts", pid), ("origins", oid))
+             for what in ("report", "delete-request")]
+    with patch.object(notify, "filed") as filed:
+        for i, path in enumerate(paths, 1):
+            assert c.post(path, json=body).status_code == 201, path
+            assert filed.call_count == i, path
+            assert c.post(path, json=body).status_code == 409
+            assert filed.call_count == i, "a refused one was announced"
+
+    timers, sent = [], []
+
+    class FakeTimer:
+        def __init__(self, delay, fn):
+            timers.append((delay, fn))
+
+        def start(self):
+            pass
+
+    def post(url, json, timeout):
+        sent.append(json)
+        return httpx.Response(answer, request=httpx.Request("POST", url))
+
+    answer = 200
+    with patch.object(notify, "Timer", FakeTimer), patch.object(httpx, "post", post), \
+         patch.object(notify, "_next", 0.0), patch.object(notify, "_pending", False), \
+         patch.object(notify.logging, "error") as error:
+        notify.filed()
+        assert not timers, "no webhook is set and something was still scheduled"
+        with patch.object(notify, "WEBHOOK", "https://hooks.slack.com/services/hush"):
+            notify.filed()
+            notify.filed()
+            assert [d for d, _ in timers] == [0], "a burst is one message"
+            timers[0][1]()
+            con = db.connect()
+            n = notify.waiting(con)
+            con.close()
+            assert n["reports_open"] and n["requests_pending"] and n["origin_flags_open"] >= 2
+            text = sent[0]["text"]
+            assert f"{n['origin_flags_open']} origin flags" in text and text.endswith("/admin/")
+            for word in ("555", "private", "asker", "8118", "Notif"):
+                assert word not in text, word
+            notify.filed()
+            assert 0 < timers[1][0] <= notify._GAP, "the second did not wait its turn"
+            answer = 404
+            timers[1][1]()
+            assert error.called and "hush" not in str(error.call_args), "the URL is a secret"
+            answer = 200
+            with patch.object(notify, "waiting", return_value=dict.fromkeys(n, 0)):
+                timers[1][1]()
+            assert len(sent) == 2, "a queue already answered was announced"
+        with patch.object(notify, "WEBHOOK", "https://discord.com/api/webhooks/1/hush"):
+            timers[1][1]()
+            assert list(sent[-1]) == ["content"]
     admin.set_status(pid, "HIDDEN")
 
 

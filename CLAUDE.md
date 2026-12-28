@@ -591,14 +591,16 @@ opposite, and only its regex says `[0-9]`.
   `auth._attempts`, `auth._mfa_attempts` — are `defaultdict`s in process
   memory, and `events._pending` is a fourth structure living there for a
   different reason (it buffers the plugin's counts so the wiki's busiest read
-  does not take the write lock on every call). A second worker is a second
+  does not take the write lock on every call). `notify._pending` is a fifth,
+  and the mildest: a second worker would only announce the same queue twice.
+  A second worker is a second
   allowance for the same address, and a second container is a third: the login
   limiter in particular is what makes five password attempts a minute mean
   five, and the counter would split one client's calls between workers.
   `--workers 1` in the Dockerfile
   is the enforcement and its comment says so, but a deploy setting is not
   where a rule like this survives — this list is. So it is here: **adding
-  workers, gunicorn, or a second replica means moving those four out of
+  workers, gunicorn, or a second replica means moving those five out of
   process memory first**, in the same change, or the rule is quietly gone with
   nothing failing. There is no test that can catch it, which is the other
   reason it is written down (ADR-0008).

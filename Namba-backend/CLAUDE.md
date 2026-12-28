@@ -1,6 +1,6 @@
 # Namba-backend
 
-FastAPI over stdlib `sqlite3`. Sixteen Python files, including the test suite:
+FastAPI over stdlib `sqlite3`. Seventeen Python files, including the test suite:
 
 | | |
 |---|---|
@@ -10,6 +10,7 @@ FastAPI over stdlib `sqlite3`. Sixteen Python files, including the test suite:
 | `store.py` | reading and writing one entry — the pieces both APIs need |
 | `db.py` | schema, `connect()`, `get_db()`, `now()`, `nfc()`, where the files live |
 | `events.py` | who a request is from, as hashes, and the log of what they did |
+| `notify.py` | the operator's webhook: what is waiting, as counts |
 | `auth.py` | operator passwords, sessions and the `require_admin` dependency |
 | `numfmt.py` | value parsing |
 | `seo_locale.py` | localized metadata prose and Open Graph locale codes |
@@ -51,7 +52,8 @@ every operator.
 `NAMBA_DIST` selects the built frontend directory (default: `../Namba-frontend/dist`);
 `NAMBA_UPLOAD_TOTAL_MB` sets the uploads directory cap in MiB (default: `1024`);
 `NAMBA_BASE_URL` overrides the request-derived base URL for metadata, robots and
-the sitemap.
+the sitemap. `NAMBA_WEBHOOK_URL` turns on the message in `notify.py`; unset is
+off. The URL is a secret, so nothing logs it.
 
 ## Load-bearing details
 
@@ -303,6 +305,14 @@ the sitemap.
 - **`decide_reports` does nothing to the entry, on purpose.** Hiding it, editing
   it and blocking whoever wrote it are separate routes with separate audit rows.
   Folding them in would be one button that does four things and logs one.
+- **`notify.filed()` is called after the commit, by each of the four routes that
+  put something in an operator's queue.** The message is `notify.waiting()`,
+  which the dashboard's counts are read from too, and a link: never a value, a
+  title, a reason or a word of the detail, because a purge cannot reach a chat
+  server. It is sent from a timer thread, so a slow webhook never holds up a
+  reader, and at most once in five minutes, with whatever arrived in between
+  counted in the next one. `test_the_operator_hears_about_the_queue` holds it
+  (ADR-0037).
 - **A block stops writing and nothing else.** `guard` checks `blocks` before it
   checks the window, both hashes in one query. Reads never reach it: barring
   somebody from reading an open wiki achieves nothing, since the wiki is open.
